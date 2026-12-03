@@ -54,9 +54,9 @@ export interface Capabilities {
 /** Причина неполного снапшота экрана (`vs_termstate::SnapshotGap`). */
 export type SnapshotGap = 'BudgetExceeded' | 'NoParser';
 
-/** `pane_snapshot` → §4.8 `vs_termstate::Snapshot` (ANSI-байты как числа). */
+/** `pane_snapshot` → §4.8 `vs_termstate::Snapshot` (ANSI-байты в base64, P2 docs/13 §2.4). */
 export interface PaneSnapshot {
-  ansi: number[];
+  ansi_b64: string;
   rows: number;
   cols: number;
   truncated: boolean;

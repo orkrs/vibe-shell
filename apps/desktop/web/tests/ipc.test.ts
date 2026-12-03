@@ -11,6 +11,7 @@ import { describe, expect, it } from 'vitest';
 import goldenJson from '../../../../crates/vs-model/tests/golden/workspace_snapshot.json';
 import fixtureJson from './fixtures/snapshot-110.json';
 import { isWorkspaceSnapshot, validateWorkspaceSnapshot } from '../src/contracts';
+import { decodeBase64 } from '../src/terminal/restore';
 import {
   asProblem,
   connect,
@@ -149,7 +150,7 @@ describe('mock-транспорт', () => {
     expect(snapshot.rows).toBe(40);
     expect(snapshot.cols).toBe(120);
     expect(snapshot.truncated).toBe(false);
-    expect(decoder.decode(Uint8Array.from(snapshot.ansi))).toContain('mock-режим');
+    expect(decoder.decode(decodeBase64(snapshot.ansi_b64))).toContain('mock-режим');
   });
 
   it('подписка отдаёт health и board, отписка прекращает доставку', async () => {

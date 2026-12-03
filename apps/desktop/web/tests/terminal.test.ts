@@ -428,19 +428,20 @@ describe('ResizeScheduler', () => {
 describe('T32/F1: восстановление экрана из снапшота (docs/13 §2.2)', () => {
   it('restoreSnapshot пишет ANSI-байты снапшота в терминал ровно один раз', () => {
     const terminal = new FakeTerminal();
-    const ansi = [...encoder.encode('banner\r\n$ vibe --resume abc\r\n')];
-    const result = restoreSnapshot(terminal, { ansi, rows: 24, cols: 80, truncated: false, reason: null });
+    const ansiBytes = encoder.encode('banner\r\n$ vibe --resume abc\r\n');
+    const ansi_b64 = btoa(String.fromCharCode(...ansiBytes));
+    const result = restoreSnapshot(terminal, { ansi_b64, rows: 24, cols: 80, truncated: false, reason: null });
     expect(result.restored).toBe(true);
-    expect(result.bytes).toBe(ansi.length);
+    expect(result.bytes).toBe(ansiBytes.byteLength);
     expect(terminal.text).toBe('banner\r\n$ vibe --resume abc\r\n');
     // Повторный вызов не дублирует: снапшот пишется один раз, дальше — живой поток.
-    expect(restoreSnapshot(terminal, { ansi, rows: 24, cols: 80, truncated: false, reason: null }).bytes).toBe(ansi.length);
+    expect(restoreSnapshot(terminal, { ansi_b64, rows: 24, cols: 80, truncated: false, reason: null }).bytes).toBe(ansiBytes.byteLength);
     expect(terminal.writes).toHaveLength(2);
   });
 
   it('пустой снапшот не пишет ничего, truncated/reason прокидываются', () => {
     const terminal = new FakeTerminal();
-    const result = restoreSnapshot(terminal, { ansi: [], rows: 24, cols: 80, truncated: true, reason: 'BudgetExceeded' });
+    const result = restoreSnapshot(terminal, { ansi_b64: '', rows: 24, cols: 80, truncated: true, reason: 'BudgetExceeded' });
     expect(result.restored).toBe(false);
     expect(result.truncated).toBe(true);
     expect(result.reason).toBe('BudgetExceeded');

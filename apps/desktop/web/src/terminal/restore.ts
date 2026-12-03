@@ -23,13 +23,23 @@ export interface RestoreResult {
   reason: string | null;
 }
 
+/** base64 → байты (снапшот приходит как `ansi_b64`, P2 docs/13 §2.4 — не number[]). */
+export function decodeBase64(value: string): Uint8Array {
+  const binary = atob(value);
+  const bytes = new Uint8Array(binary.length);
+  for (let index = 0; index < binary.length; index += 1) {
+    bytes[index] = binary.charCodeAt(index);
+  }
+  return bytes;
+}
+
 /**
  * Пишет ANSI-снапшот в терминал. Вызывать **после** `TerminalView.mount`
  * (подписка на поток уже оформлена): тогда байты между снапшотом и подпиской
  * не теряются, а дубли гасит дедуп потока по `seq` на живых чанках.
  */
 export function restoreSnapshot(terminal: TerminalLike, snapshot: PaneSnapshot): RestoreResult {
-  const bytes = Uint8Array.from(snapshot.ansi);
+  const bytes = decodeBase64(snapshot.ansi_b64);
   if (bytes.byteLength > 0) {
     terminal.write(bytes);
   }

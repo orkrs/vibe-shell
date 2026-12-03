@@ -169,8 +169,9 @@ export function createMockIpc(options: MockOptions = {}): MockIpc {
     paneSnapshot: (pane: PaneId): Promise<PaneSnapshot> => {
       const size = sizes.get(paneKey(pane)) ?? { rows: 24, cols: 80 };
       const sessionId = paneSessions.get(paneKey(pane)) ?? 'mock-session';
-      const ansi = Array.from(bannerFor(pane, sessionId, size.rows, size.cols));
-      return Promise.resolve({ ansi, rows: size.rows, cols: size.cols, truncated: false, reason: null });
+      const ansiBytes = bannerFor(pane, sessionId, size.rows, size.cols);
+      const ansi_b64 = btoa(String.fromCharCode(...ansiBytes));
+      return Promise.resolve({ ansi_b64, rows: size.rows, cols: size.cols, truncated: false, reason: null });
     },
 
     splitPane: (at, _dir, _ratio) => {
