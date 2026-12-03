@@ -220,3 +220,32 @@
 ---
 
 *Ревью закончено. Да, сегодня был плохой день — но после этого документа у нас хотя бы есть карта, куда идти. Закрываем P0, и я снова верю в продукт.*
+
+---
+
+# Статус выполнения (2026-12-03, ручной прогон без субагентов)
+
+Коммиты: `a687a4a` (E1–E3), `d86e2d3` (S1/S2/S3/S5/S7), `31cb1e3` (S4/F1/F2/D13/D12-chip/D8/vs://problem), `b443803` (P2 base64).
+
+| Пункт | Статус | Где |
+|---|---|---|
+| E1 git+CI+pre-commit | ✅ | `.github/workflows/ci.yml`, `.githooks/pre-commit`, git init, 4 коммита |
+| E2 LICENSE+README | ✅ | `LICENSE` (MIT), `README.md` |
+| E3 пины зависимостей | ✅ | tokio/tauri/tauri-build в `[workspace.dependencies]` (=версии из lock); удалены мёртвые `portable-pty`, `sha2`, рёбра `vs-core→vs-rpc` |
+| S1 key collision | ✅ | `alloc_tab` отказывает при `tab > 0xFFFF` (`TooManyPanes`), тест 70000 alloc |
+| S2 блокирующий I/O в async | ✅ | `AppCore::offload` → `spawn_blocking` для всех тяжёлых методов; testkit на настоящем рантайме |
+| S3 таймауты | ✅ | write-timeout в `call`, нет busy-spin, SIGTERM→SIGKILL в shutdown, `wait_blocking_timeout`, лимит 16 клиентов + idle-timeout + write-timeout у демона |
+| S4 crash-recovery | ✅ | `vs-daemon/src/recovery.rs`: `panes.json` (атомарно) при create/close/exit, respawn с теми же PaneId при старте; тесты respawn/clean-shutdown |
+| S5 гонки | ✅ | stale `Ready` после fatal; Exit-гонка через `closing`+`exit_lock`; `poll_exit` без долгого захвата; атомарный `PidRecord`; `O_EXCL` токен; каталог токена 0700 |
+| S7 тихие ошибки | ✅ | wire.rs → `Result` (без пустых payload), `list_panes` ошибки не глушим, `Resize 0×0` валидируется, chmod проверяется, битый pid-файл логируется, `vs://problem` слушается фронтом |
+| D13 фокус в дереве | ✅ | keyed reconciliation секций/строк в `tree.ts`; тест: 10 апдейтов — фокус на месте |
+| D12 (часть) | 🟡 | статус-dot: `role=img`+`aria-label`; остальной a11y — в P1-бэклоге ниже |
+| D8 FOUC | ✅ | inline-скрипт темы в `index.html` (Tauri инжектит nonce на сборке, CSP не ослаблен) |
+| F1 T32 restore | ✅ | `terminal/restore.ts` + вызов в `app.ts` после mount; `restored=full/truncated` на host; тест roundtrip |
+| F2 регрессия fit | ✅ | тест `refitAfterLayout` после кадров layout |
+| P2 base64-снапшот | ✅ | `SnapshotDto.ansi_b64`; 2 MiB → ~2.7 MiB вместо ~8 MiB JSON |
+| S8 paste через Channel | ⏳ P1-бэклог | `pane_write` пока `number[]` (ipc.ts KNOWN GAP) |
+| P1 остальное (D1–D11 макет, F3–F6, S6, P1 perf-diff, B1, E4–E6, PR1–PR2) | ⏳ | ~6–8 недель по оценке §2.8 — не влезает в ручной прогон |
+| P2 бэклог (F7 vs-rpc, F8–F11, D10/D14, P3–P4, B3–B4, E7–E8, PR3–PR4) | ⏳ | M3/M4 по плану |
+
+Гейты на момент коммита: `cargo fmt --check` ✅, `cargo clippy --workspace --all-targets -D warnings` ✅ (0 warnings), `cargo test --workspace` 349 passed / 0 failed ✅, web `tsc` ✅, `vitest` 72/72 ✅, `check-contracts` ✅, `m0-check.sh` 12/13 (пункт `check-vibe-untouched` падает на записи **живого harness-vibe** в `~/.vibe` — `active/child-*.lock`, `continue-pointers/` — это пишет сам запущенный `vibe`, не vibe-shell; наш код пишет только в `~/.local/state/vibe-shell`).
