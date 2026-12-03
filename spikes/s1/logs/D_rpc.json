@@ -1,0 +1,128 @@
+{
+ "server_pid": 313610,
+ "steps": [
+  {
+   "sent": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "method": "initialize",
+    "params": {
+     "clientInfo": {
+      "name": "vs-sp1-probe",
+      "version": "0.1.0",
+      "entrypoint": "unknown"
+     },
+     "capabilities": {
+      "session_states": true
+     }
+    }
+   },
+   "response": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "result": {
+     "serverInfo": {
+      "name": "vibe-app-server",
+      "version": "3.2.0"
+     },
+     "processId": 313610,
+     "platformCredentials": false
+    }
+   }
+  },
+  {
+   "sent": {
+    "jsonrpc": "2.0",
+    "id": 2,
+    "method": "session/lease/subscribe",
+    "params": {}
+   },
+   "response": {
+    "jsonrpc": "2.0",
+    "id": 2,
+    "result": {
+     "held": []
+    }
+   }
+  },
+  {
+   "sent": {
+    "jsonrpc": "2.0",
+    "id": 3,
+    "method": "session/states/subscribe",
+    "params": {
+     "enabled": true
+    }
+   },
+   "response": {
+    "jsonrpc": "2.0",
+    "id": 3,
+    "result": {}
+   }
+  },
+  {
+   "note": "pty opens free session now"
+  },
+  {
+   "sleep_ms": 40000,
+   "notifications": [
+    {
+     "jsonrpc": "2.0",
+     "method": "session/lease/updated",
+     "params": {
+      "sessionId": "54af3dd3-af02-85c6-69f9-5cfee174a7b7",
+      "leaseHolder": {
+       "processId": 314264
+      }
+     }
+    },
+    {
+     "jsonrpc": "2.0",
+     "method": "session/lease/updated",
+     "params": {
+      "sessionId": "6581b3df-63b4-c631-3bbb-cf50f70b3554",
+      "leaseHolder": {
+       "processId": 314264
+      }
+     }
+    },
+    {
+     "jsonrpc": "2.0",
+     "method": "session/lease/updated",
+     "params": {
+      "sessionId": "6581b3df-63b4-c631-3bbb-cf50f70b3554",
+      "leaseHolder": null
+     }
+    },
+    {
+     "jsonrpc": "2.0",
+     "method": "session/lease/updated",
+     "params": {
+      "sessionId": "54af3dd3-af02-85c6-69f9-5cfee174a7b7",
+      "leaseHolder": null
+     }
+    }
+   ]
+  },
+  {
+   "sent": {
+    "jsonrpc": "2.0",
+    "id": 4,
+    "method": "session/lease/subscribe",
+    "params": {}
+   },
+   "response": {
+    "jsonrpc": "2.0",
+    "id": 4,
+    "result": {
+     "held": []
+    }
+   }
+  },
+  {
+   "sleep_ms": 1000,
+   "notifications": []
+  }
+ ],
+ "server_rc": 0
+}

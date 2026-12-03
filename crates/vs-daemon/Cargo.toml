@@ -1,0 +1,19 @@
+[package]
+name = "vs-daemon"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "vsd"
+path = "src/main.rs"
+
+[dependencies]
+vs-model.workspace = true
+vs-ipc.workspace = true
+vs-pty.workspace = true
+vs-termstate.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+libc.workspace = true

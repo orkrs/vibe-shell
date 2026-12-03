@@ -1,0 +1,23 @@
+[package]
+name = "vs-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+vs-model.workspace = true
+vs-store.workspace = true
+vs-ipc.workspace = true
+# Контракт §4.8 требует эти типы в своих же сигнатурах:
+#   `pane_snapshot -> vs_termstate::Snapshot`, `AppEvent::PaneExit { exit: ExitInfo }`,
+# поэтому рёбра `vs-core → vs-termstate` и `vs-core → vs-pty` неизбежны
+# (граф §3.4 неполон, а не запрещает — то же решение уже принято в `vs-ipc`).
+vs-termstate.workspace = true
+vs-pty.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+# tokio — из [workspace.dependencies] (зафиксировано в Cargo.lock, см. корневой Cargo.toml).
+# Нужны каналы (`broadcast` в `AppCore::events`), рантайм для `spawn_blocking`
+# (блокирующий I/O вынесен из async-контекста) и, в тестах, свой `block_on`.
+tokio = { workspace = true, features = ["rt"] }

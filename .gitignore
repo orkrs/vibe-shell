@@ -1,0 +1,9 @@
+/target
+node_modules
+/dist
+apps/desktop/web/dist
+*.log
+.vs-run/
+# локальные env-файлы (оставляем только .env.mock для dev:mock)
+.env*.local
+*.pem

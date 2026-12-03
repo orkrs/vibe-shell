@@ -1,0 +1,1 @@
+Завершено         timeout $(( $2 + 30 )) python3 "$HERE/pty_probe.py" --log "$LOGS/$1.log" --timeout "$2" --keep-alive "$3" --marker "$MARKER" -- vibe --resume "$4" > "$LOGS/$1.json" 2> "$LOGS/$1.err"

@@ -1,0 +1,32 @@
+{
+  "name": "vs-web",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "vibe-shell: фронт v0.1 (WEB-TERM: terminal/ + ipc.ts; WEB-SHELL: shell/)",
+  "scripts": {
+    "dev": "vite",
+    "dev:mock": "vite --mode mock",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "check:contracts": "node scripts/check-contracts.mjs",
+    "build": "npm run check:contracts && npm run typecheck && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "test:shell": "vitest run tests/tree.test.ts tests/pane.test.ts tests/app.smoke.test.ts",
+    "test:terminal": "vitest run tests/terminal.test.ts tests/ipc.test.ts",
+    "test:contracts": "vitest run tests/contracts.test.ts",
+    "fixtures:gen": "node scripts/gen-snapshot-fixture.mjs"
+  },
+  "dependencies": {
+    "@tauri-apps/api": "2.13.0",
+    "@xterm/addon-fit": "0.11.0",
+    "@xterm/addon-serialize": "0.14.0",
+    "@xterm/xterm": "6.0.0"
+  },
+  "devDependencies": {
+    "happy-dom": "21.0.4",
+    "typescript": "5.9.3",
+    "vite": "8.4.1",
+    "vitest": "5.1.2"
+  }
+}

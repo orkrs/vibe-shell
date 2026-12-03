@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# pre-commit hook: быстрое подмножество CI (полный гейт — .github/workflows/ci.yml).
+# Устанавливается через `git config core.hooksPath .githooks` (уже настроено в этом клоне).
+set -euo pipefail
+cd "$(git rev-parse --show-toplevel)"
+
+echo "== pre-commit: cargo fmt --check"
+cargo fmt --all --check
+
+echo "== pre-commit: bash -n scripts"
+for f in scripts/*.sh; do bash -n "$f"; done
+
+echo "== pre-commit: python compile scripts/lib"
+python3 -m py_compile scripts/lib/*.py
+
+if [ -d apps/desktop/web/node_modules ]; then
+  echo "== pre-commit: web contracts + typecheck"
+  (cd apps/desktop/web && npm run check:contracts && npm run typecheck)
+else
+  echo "== pre-commit: node_modules нет — web-гейты пропущены (как в CI они не скипаются)"
+fi
+
+echo "== pre-commit: OK"

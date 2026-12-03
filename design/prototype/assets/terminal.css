@@ -1,0 +1,95 @@
+/*
+ * terminal.css — терминальная панель в макете (план §6).
+ * Фон #101013 НЕ зависит от темы: терминал — invert-плашка на кремовой странице.
+ * ANSI заменён брендовыми рампами, все пары >= 4.5:1 на #101013.
+ */
+
+.term {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1 1 auto;
+  padding: var(--s3);
+  border-radius: var(--r-lg);
+  background: var(--bg-invert);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+  color: var(--term-fg);
+  font: 400 var(--fs-term)/var(--lh-term) var(--font-mono);
+  overflow: hidden;
+}
+
+.term__screen {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  white-space: pre-wrap;
+  word-break: break-word;
+  margin: 0;
+}
+
+.term__line { display: block; min-height: var(--lh-term); }
+
+/* заголовок TUI: OSC 7501 ↔ «>> Vibe» / «? Vibe» / «Vibe» */
+.term__title { color: var(--term-brand); }
+.term__title--blocked { color: var(--term-amber); }
+.term__title--idle { color: var(--term-dim); }
+.term__title .term__facts { color: var(--term-dim); }
+
+.term__rule { color: var(--line-invert); user-select: none; }
+
+.term__dim { color: var(--term-dim); }
+.term__brand { color: var(--term-brand); }
+.term__ok { color: var(--term-green); }
+.term__err { color: var(--term-red); }
+.term__warn { color: var(--term-yellow); }
+.term__path { color: var(--term-blue); }
+.term__user { color: var(--term-fg); }
+.term__user::before { content: "› "; color: var(--term-dim); }
+
+/* вложения в потоке: ▸ scout-apps · done · 51 240 t · $0.019 */
+.term__child::before { content: "▸ "; color: var(--term-brand); }
+
+/* строка ввода + курсор-блок ▮ */
+.term__input { display: flex; align-items: center; gap: 0; }
+.term__input::before { content: "› "; color: var(--term-dim); }
+
+.cursor {
+  display: inline-block;
+  width: 7px;
+  height: 15px;
+  margin-left: 1px;
+  background: var(--term-fg);
+  animation: caret var(--blink-tact) steps(2, end) infinite;
+}
+@keyframes caret {
+  0%, 49% { opacity: 1; }
+  50%, 100% { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cursor { animation: none; opacity: 1; }
+  .mk--running::before { animation-duration: 4s; } /* гайд: замедлить, а не остановить */
+  .badge--pulse { animation: none; }
+}
+
+/* статус-строка TUI */
+.term__status {
+  color: var(--term-dim);
+  font-size: 12px;
+  line-height: 16px;
+  padding-top: 2px;
+}
+
+/* спиннер в статус-строке */
+.term__spin { color: var(--term-amber); }
+
+/* промпт одобрения (blocked, permission) */
+.term__prompt {
+  margin: 4px 0;
+  padding: 4px 8px;
+  border-left: 2px solid var(--term-amber);
+  background: color-mix(in srgb, var(--term-amber) 8%, transparent);
+  color: var(--term-fg);
+}
+.term__prompt .term__choices { color: var(--term-dim); }

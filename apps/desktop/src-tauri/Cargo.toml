@@ -1,0 +1,52 @@
+# APP — Tauri-крейт оболочки vibe-shell (роль APP, задача T23).
+# Контракт: docs/09-engineering-plan.md §4.9, §3.4. Пакет `vs-app`.
+#
+# ВАЖНО (правило §10.1): этот пакет обязан быть членом корневого workspace
+# (`members = ["crates/*", "apps/desktop/src-tauri"]`). Корневой `Cargo.toml`
+# принадлежит ARCH, поэтому строка добавлена не здесь: см. NEED-CHANGE в отчёте T23.
+# До этого сборка выполняется в копии workspace (см. отчёт, блок COMMANDS).
+[package]
+name = "vs-app"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "vibe-shell desktop shell: тонкие #[tauri::command] поверх vs-core"
+
+[lib]
+name = "vs_app"
+path = "src/lib.rs"
+
+[[bin]]
+name = "vibe-shell"
+path = "src/main.rs"
+
+[build-dependencies]
+# Версия идёт в паре с `tauri` 2.x; обе зафиксированы в корневом [workspace.dependencies].
+tauri-build.workspace = true
+
+[dependencies]
+# §3.4: vs-app → vs-core, vs-app → vs-model. Реальные вызовы `AppCore` живут
+# ровно в одном файле — `src/core_link.rs`.
+vs-core.workspace = true
+vs-model.workspace = true
+# §4.9 `pane_snapshot -> SnapshotDto`: DTO собирается из `vs_termstate::Snapshot`,
+# без этого типа не обойтись (см. NEED-CHANGE в отчёте T23).
+vs-termstate.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+base64.workspace = true
+thiserror.workspace = true
+
+# Tauri 2. ADR-0003: плагины `shell`/`fs`/`process`/`http` не подключаются —
+# отсюда отсутствие `tauri-plugin-*` в зависимостях, а не «забыли добавить».
+tauri.workspace = true
+
+# tokio — из [workspace.dependencies]. Нужны `broadcast::Receiver::recv` и тип
+# `RecvError` при перекладывании событий ядра в канал терминала.
+tokio.workspace = true
+
+[dev-dependencies]
+# Только для тестов: собрать `vs_core::AppEvent::PaneExit`, у которого поле —
+# `vs_pty::ExitInfo` (см. NEED-CHANGE в отчёте T23: либо dev-dependency, либо
+# реэкспорт `ExitInfo` из `vs-core`). В графе §3.4 это ребро не появляется.
+vs-pty.workspace = true

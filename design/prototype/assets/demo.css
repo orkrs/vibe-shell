@@ -1,0 +1,124 @@
+/*
+ * demo.css — локальные добавки экранов Кодера B: blocked / lease / daemon / resume.
+ *
+ * Правила:
+ *   · общие классы (tokens/base/components/terminal/screens) здесь НЕ дублируются и
+ *     не переопределяются — только используются; все значения — из tokens.css;
+ *   · ниже лежит только то, чего в общих файлах нет: карточка запроса на одобрение,
+ *     стоящий курсор, приглушение счётчиков при недоступном демоне, полоса действий,
+ *     бейдж-уголок в терминале.
+ *
+ * Демо-данные (не факты продукта, помечено в research/03 §5):
+ *   · тексты запросов на одобрение — п.9: промптов в фикстурах нет, придуманы;
+ *   · reason деградации rpc, таймауты, числа контекста/кэша — синтетика (п.10);
+ *   · pid 999999 — FIXTURE_DEAD_PID из фикстур (research/03 §2.2);
+ *   · немаркированные числа вложений — условные (research/03 §2.3).
+ */
+
+/* ═══ 1. blocked.html — запрос на одобрение в контекстной панели ═══════════ */
+
+.approval {
+  display: grid;
+  gap: var(--s2);
+  padding: var(--s3);
+  box-shadow: inset 0 -1px 0 0 var(--line);
+}
+
+.approval__head {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  min-width: 0;
+}
+
+.approval__kind { color: var(--text-3); }
+
+.approval__timer {
+  margin-left: auto;
+  color: var(--st-warning-text);
+  white-space: nowrap;
+}
+
+.approval__what {
+  color: var(--text);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+}
+
+/* команда, которую просят одобрить: моно, одна строка с ellipsis */
+.approval__cmd {
+  padding: 6px var(--s2);
+  border-radius: var(--r-sm);
+  background: var(--bg-2);
+  box-shadow: inset 0 0 0 1px var(--line);
+  color: var(--text);
+  font: 400 var(--fs-mono)/var(--lh-mono) var(--font-mono);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.approval__facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--s2);
+  color: var(--text-3);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+}
+
+.approval__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+}
+
+.approval__note {
+  padding: var(--s3);
+  color: var(--text-3);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+}
+
+/* ═══ 2. blocked.html — в состоянии blocked курсор стоит (§6.3) ════════════ */
+
+.cursor--still {
+  animation: none;
+  opacity: 1;
+}
+
+/* ═══ 3. daemon.html — дерево последнего чтения, счётчики приглушены ═══════ */
+
+.tree--stale .badge { opacity: .45; }
+.tree--stale .node__state,
+.tree--stale .node__num { opacity: .45; }
+
+/* ═══ 4. daemon.html — полоса действий сессии (все disabled) ═══════════════ */
+
+.actionbar {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  flex: 0 0 auto;
+}
+
+.actionbar__note {
+  margin-left: auto;
+  color: var(--text-3);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+}
+
+/* ═══ 5. resume.html — бейдж в углу терминала, вне потока pre ═════════════ */
+
+.term--corner { position: relative; }
+.term--corner .term__screen { padding-top: var(--s6); }
+
+.term__corner {
+  position: absolute;
+  top: var(--s3);
+  right: var(--s3);
+  display: flex;
+  align-items: center;
+  gap: var(--s1);
+}

@@ -1,0 +1,35 @@
+{
+ "server_pid": 320582,
+ "steps": [
+  {
+   "sent": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "method": "initialize",
+    "params": {
+     "clientInfo": {
+      "name": "vs-sp1-probe",
+      "version": "0.1.0",
+      "entrypoint": "unknown"
+     },
+     "capabilities": {
+      "session_states": true
+     }
+    }
+   },
+   "response": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "result": {
+     "serverInfo": {
+      "name": "vibe-app-server",
+      "version": "3.2.0"
+     },
+     "processId": 320582,
+     "platformCredentials": false
+    }
+   }
+  }
+ ],
+ "server_rc": 0
+}

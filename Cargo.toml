@@ -1,0 +1,31 @@
+[workspace]
+resolver = "2"
+members = ["crates/*", "apps/desktop/src-tauri"]
+
+[workspace.package]
+edition = "2021"
+version = "0.1.0"
+license = "MIT"
+
+[workspace.dependencies]
+vs-model = { path = "crates/vs-model" }
+vs-store = { path = "crates/vs-store" }
+vs-termstate = { path = "crates/vs-termstate" }
+vs-pty = { path = "crates/vs-pty" }
+vs-ipc = { path = "crates/vs-ipc" }
+vs-core = { path = "crates/vs-core" }
+# vs-daemon и vs-rpc — члены workspace через `crates/*`, но как зависимости
+# они никем не используются (ребро vs-core→vs-rpc удалено как мёртвое).
+
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
+thiserror = "2.0.21"
+base64 = "0.23.1"
+vt100 = "0.18.1"
+nix = { version = "0.32.0", features = ["term", "signal", "process"] }
+libc = "0.2.191"
+# Централизованные пины (бывшие NEEDS-PIN): точные версии из Cargo.lock,
+# чтобы `cargo update` не менял их молча. Члены workspace подключают через `.workspace = true`.
+tokio = { version = "=1.54.1", features = ["sync"] }
+tauri = "=2.13.0"
+tauri-build = "=2.8.0"

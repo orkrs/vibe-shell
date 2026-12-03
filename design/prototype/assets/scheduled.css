@@ -1,0 +1,228 @@
+/*
+ * scheduled.css — экран «Расписание» (раздел, не сессия).
+ * Владелец: владелец макета. Токены только из tokens.css, ни одного hex.
+ * Строки списка — <ul>/<li> (гайд accessibility: повторяющийся контент = список),
+ * переключатель — нативный <input type="checkbox" switch> с фолбэком на
+ * appearance:none (гайд switch: polyfill не грузим, зависимостей нет).
+ */
+
+/* ═══ Шапка раздела (вместо таб-стрипа) ═══════════════════ */
+
+.section {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1 1 auto;
+}
+
+.section__head {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  height: 48px;
+  padding: 0 var(--s3);
+  box-shadow: var(--hl-bottom);
+  flex: 0 0 auto;
+}
+
+.section__title {
+  font-size: var(--fs-head);
+  line-height: var(--lh-head);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.section__meta {
+  color: var(--text-3);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.section__spacer { flex: 1 1 auto; }
+
+.section__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--s3);
+}
+
+.section__note {
+  color: var(--text-3);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+}
+
+/* ═══ Список расписаний ═══════════════════════════════════ */
+
+.sched {
+  display: flex;
+  flex-direction: column;
+  box-shadow: inset 0 0 0 1px var(--line);
+  border-radius: var(--r-md);
+  overflow: hidden;
+  flex: 0 0 auto;
+}
+
+.sched__row {
+  display: grid;
+  grid-template-columns: 8px minmax(0, 1fr) auto auto auto;
+  align-items: center;
+  gap: var(--s3);
+  min-height: 56px;
+  padding: var(--s2) var(--s3);
+  transition: background var(--t-fast);
+}
+.sched__row + .sched__row { box-shadow: var(--hl-top); }
+.sched__row:hover { background: var(--ghost-1); }
+
+.sched__mark { grid-column: 1; }
+
+.sched__main { grid-column: 2; min-width: 0; }
+
+.sched__name {
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sched__facts {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  color: var(--text-3);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sched__cron {
+  font-family: var(--font-mono);
+  font-size: var(--fs-meta);
+  color: var(--text-2);
+}
+
+.sched__when {
+  grid-column: 3;
+  min-width: 118px;
+  text-align: right;
+  color: var(--text-2);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  white-space: nowrap;
+}
+
+.sched__when-label {
+  display: block;
+  color: var(--text-muted);
+}
+
+.sched__last {
+  grid-column: 4;
+  min-width: 104px;
+  text-align: right;
+  color: var(--text-3);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  white-space: nowrap;
+}
+
+.sched__last .mono { color: var(--text-2); }
+
+.sched__switch { grid-column: 5; display: flex; justify-content: flex-end; }
+
+/* пауза: имя и факты притушены, но текст остаётся читаемым (не opacity на всём) */
+.sched__row.is-paused .sched__name { color: var(--text-2); }
+.sched__row.is-paused .sched__facts { color: var(--text-muted); }
+
+/* ═══ Переключатель: нативный input + нарисованный трек ═══════
+   Псевдоэлементы у <input> не рендерятся (replaced element), поэтому трек и
+   ползунок рисует соседний <span>, а input остаётся настоящим: он держит фокус,
+   `checked`, `change` и атрибут `switch` (гайд switch: поведение не переписываем). */
+
+.switch {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  height: 18px;
+  flex: 0 0 auto;
+  cursor: pointer;
+}
+
+.switch__input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.switch__track {
+  position: relative;
+  display: block;
+  width: 28px;
+  height: 16px;
+  border-radius: var(--r-sm);
+  background: var(--ghost-2);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+  transition: background var(--t-fast), box-shadow var(--t-fast);
+  pointer-events: none;
+}
+
+.switch__track::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 12px;
+  height: 12px;
+  border-radius: 1px;
+  background: var(--text-3);
+  transition: transform var(--t-fast), background var(--t-fast);
+}
+
+.switch__input:checked + .switch__track {
+  background: var(--brand);
+  box-shadow: inset 0 0 0 1px var(--brand);
+}
+.switch__input:checked + .switch__track::after {
+  transform: translateX(12px);
+  background: var(--text);
+}
+
+.switch__input:focus-visible + .switch__track {
+  box-shadow: inset 0 0 0 1px var(--line-strong), var(--focus-ring);
+}
+
+@media (forced-colors: active) {
+  .switch__track { outline: 1px solid ButtonText; }
+  .switch__input:focus-visible + .switch__track { outline: 3px solid Highlight; outline-offset: 2px; }
+  .switch__track::after { background: ButtonText; }
+  .switch__input:checked + .switch__track { background: Highlight; }
+}
+
+/* ═══ Пустое состояние списка (макет не показывает, но состояние описано) ═══ */
+
+.sched__empty {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+  align-items: flex-start;
+  padding: var(--s6) var(--s3);
+  box-shadow: inset 0 0 0 1px var(--line);
+  border-radius: var(--r-md);
+}

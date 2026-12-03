@@ -1,0 +1,162 @@
+/*
+ * tokens.css — единственный источник значений (план docs/11-design-plan.md §2).
+ * Источник палитры: design/research/01-brand.md (снято с живого CSS mistral.ai).
+ * Правило: значения здесь не переопределяются на экранах; экраны используют переменные.
+ */
+
+:root {
+  color-scheme: light dark;
+
+  /* — Бренд ——————————————————————————————————— */
+  --brand:          #ff5229;  /* orange-500 — акцент, индикаторы >=3px */
+  --brand-strong:   #fa500f;  /* orange-600 — полоса флага */
+  --brand-medium:   #ff8204;  /* tangerine-500 — blocked:question */
+  --brand-amber:    #ffaf01;  /* yellow-500 — working/спиннер */
+  --brand-deep:     #e61300;  /* red-600 */
+  --brand-contrast: #c4001d;  /* raspberry-700 */
+  --brand-text:     #c23700;  /* orange-800: оранжевый как текст на светлом (5.2:1) */
+
+  /* — Фоны ————————————————————————————————————— */
+  --bg:            #fbfbf8;   /* страница, панель */
+  --bg-2:          #f5f4ef;   /* второй уровень: рельсы, hover, поля */
+  --bg-3:          #ebe9e0;   /* третий: попапы, палитра, тосты */
+  --bg-invert:     #101013;   /* терминал ВСЕГДА, независимо от темы */
+
+  /* — Текст ——————————————————————————————————— */
+  --text:          #1a1a1e;
+  --text-2:        #3d3d43;
+  --text-3:        #55555e;
+  --text-muted:    #6d6d78;
+  --text-invert:   #fafaf4;
+  --text-brand:    var(--brand-text);
+
+  /* — Линии ——————————————————————————————————— */
+  --line:          #e4e3de;
+  --line-strong:   #c9c9c4;
+  --line-invert:   #27272b;
+
+  /* — Статусы сессий (пары фон/текст) ——————————— */
+  --st-running:    #ffaf01;  --st-running-bg:  #fff4d2;
+  --st-running-marker: #a77201; /* маркер на светлом фоне: 3.77:1 (сам #ffaf01 даёт 1.68:1) */
+  --st-blocked:    #c23700;  --st-blocked-bg:  #ffdccf;
+  --st-question:   #a77201;  --st-question-bg: #fff4d2;
+  --st-failed:     #ad0e00;  --st-failed-bg:   #ffe0de;
+  --st-exited:     #55555e;  --st-exited-bg:   #f5f4ef;
+  --st-idle:       #6d6d78;
+  --st-unknown:    #8b8879;  /* 3.1:1 на #f5f4ef; бледнее нельзя */
+
+  --st-success-text: #227052;  --st-success-bg: #ddf8ee;
+  --st-warning-text: #7b5401;  --st-warning-bg: #fff4d2;
+  --st-danger-text:  #ad0e00;  --st-danger-bg:  #ffe0de;
+  --st-info-text:    #0262bf;  --st-info-bg:    #e0efff;
+
+  /* — Призрачные заливки ——————————————————————— */
+  --ghost-1: #07070b0d;  /* 5%  */
+  --ghost-2: #07070b1a;  /* 10% */
+
+  /* — Терминал (ANSI в брендовых рампах, всё на #101013) ——— */
+  --term-fg:     #e8e6dc;
+  --term-dim:    #a1a1aa;
+  --term-red:    #ff6660;
+  --term-green:  #58c48f;
+  --term-yellow: #ffaf01;
+  --term-blue:   #6cb8ff;
+  --term-brand:  #ff6529;
+  --term-amber:  #ffaf01;
+
+  /* — Кнопки ————————————————————————————————— */
+  --btn-primary-bg:   #101013;  --btn-primary-fg: #fbfbf8;
+  --btn-secondary-bg: #f5f4ef;  --btn-secondary-fg: #1a1a1e;
+
+  /* — Шрифты ————————————————————————————————— */
+  /* ALTMistral не подключаем: 0 кириллических глифов (research/01 §2.2). */
+  --font-ui:   "Inter", "Manrope", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", "IBM Plex Mono", "MesloLGS Nerd Font Mono", "DejaVu Sans Mono",
+               ui-monospace, "SF Mono", Consolas, monospace;
+
+  /* — Шкала ————————————————————————————————— */
+  --fs-title:    20px;  --lh-title:    24px;
+  --fs-head:     15px;  --lh-head:     20px;
+  --fs-body:     13px;  --lh-body:     18px;
+  --fs-meta:     11px;  --lh-meta:     16px;
+  --fs-badge:    11px;  --lh-badge:    16px;
+  --fs-mono:     12px;  --lh-mono:     16px;
+  --fs-term:     13px;  --lh-term:     17px;
+  --fs-kbd:      10px;  --lh-kbd:      12px;
+
+  /* — Отступы, кратны 4 ——————————————————————— */
+  --s1: 4px;  --s2: 8px;  --s3: 12px; --s4: 16px; --s5: 20px;
+  --s6: 24px; --s8: 32px; --s10: 40px; --s12: 48px;
+
+  /* — Радиусы (малые, бренд) ————————————————— */
+  --r-xs: 2px;  /* маркеры, kbd */
+  --r-sm: 4px;  /* бейджи, инпуты, иконочные кнопки */
+  --r-md: 6px;  /* кнопки, попапы */
+  --r-lg: 8px;  /* панели, терминал, баннеры, палитра, тосты */
+  --r-0:  0;    /* пиксельная графика */
+
+  /* — Hairline вместо теней ——————————————————— */
+  --hl-bottom:  inset 0 -1px 0 0 var(--line);
+  --hl-top:     inset 0  1px 0 0 var(--line);
+  --hl-left:    inset 1px 0 0 0 var(--line);
+  --hl-right:   inset -1px 0 0 0 var(--line);
+  --accent-bar: inset 3px 0 0 0 var(--brand);
+  --focus-ring: 0 0 0 2px var(--bg), 0 0 0 4px var(--brand);
+
+  /* Тень — только палитра и тосты (§1.1 п.2) */
+  --shadow-float: 0 20px 30px #00000026, 0 2px 4px -1px #0000000f;
+
+  /* — Motion ————————————————————————————————— */
+  --t-fast: 120ms cubic-bezier(.2, 0, .7, 1);
+  --t-med:  160ms cubic-bezier(.2, 0, .7, 1);
+  --spin-tact:  800ms;
+  --blink-tact: 1000ms;
+}
+
+/* — Тёмная тема: класс .dark на <html> ——————————— */
+.dark {
+  --bg:            #101013;  /* steel-950 */
+  --bg-2:          #1a1a1e;  /* steel-900 */
+  --bg-3:          #27272b;  /* steel-800 */
+  --bg-invert:     #101013;  /* терминал не меняется */
+
+  --text:          #fafaf4;  /* cream-50 */
+  --text-2:        #f2f1e8;
+  --text-3:        #ccccd1;
+  --text-muted:    #a1a1aa;
+  --text-invert:   #fafaf4;
+  --text-brand:    #ff5229;  /* на тёмном оранжевый проходит 5.8:1 */
+
+  --line:          #27272b;
+  --line-strong:   #474754;
+  --line-invert:   #27272b;
+
+  --st-running-bg:   #ffaf011a;  --st-running:  #ffaf01;
+  --st-running-marker: #ffaf01; /* на #1a1a1e — 11:1 */
+  --st-blocked-bg:   #ff52291a;  --st-blocked:  #ff6529;
+  --st-question-bg:  #ff82041a;  --st-question: #ffb060;
+  --st-failed-bg:    #ff1a3c1a;  --st-failed:   #ff6660;
+  --st-exited-bg:    #a1a1aa1a;  --st-exited:   #a1a1aa;
+  --st-idle:         #6d6d78;
+  --st-unknown:      #6d6d78;  /* 2.35:1 было; #6d6d78 на #1a1a1e — 3.2:1 */
+
+  --st-success-text: #58c48f;  --st-success-bg: #58c48f1a;
+  --st-warning-text: #ffdd73;  --st-warning-bg: #ffdd731a;
+  --st-danger-text:  #ff6660;  --st-danger-bg:  #ff1a3c1a;
+  --st-info-text:    #6cb8ff;  --st-info-bg:    #6cb8ff1a;
+
+  --ghost-1: #f9f9fb0d;
+  --ghost-2: #f9f9fb1a;
+
+  --btn-primary-bg:   #f9f9fa;  --btn-primary-fg: #101013;
+  --btn-secondary-bg: #27272b;  --btn-secondary-fg: #fafaf4;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --t-fast: 0ms;
+    --t-med: 0ms;
+    --spin-tact: 0ms;
+    --blink-tact: 0ms;
+  }
+}

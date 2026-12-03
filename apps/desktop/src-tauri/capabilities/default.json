@@ -1,0 +1,11 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "Единственное разрешение оболочки: core-API Tauri (события, окна, пути приложения). Плагины выполнения команд ОС, файловой системы, процессов и сети не подключены (ADR-0003): vibe запускается только демоном через PTY, а не из webview.",
+  "windows": [
+    "main"
+  ],
+  "permissions": [
+    "core:default"
+  ]
+}

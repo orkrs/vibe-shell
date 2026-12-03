@@ -1,0 +1,62 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  rust:
+    name: rust (fmt, clippy, test)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.100.0
+        with:
+          components: rustfmt, clippy
+      - name: cargo fmt --check
+        run: cargo fmt --all --check
+      - name: cargo clippy
+        run: cargo clippy --workspace --all-targets -- -D warnings
+      - name: cargo test
+        run: cargo test --workspace
+
+  scripts:
+    name: scripts (syntax, fixtures)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      - name: bash -n
+        run: |
+          for f in scripts/*.sh; do bash -n "$f"; done
+      - name: python compile
+        run: python3 -m py_compile scripts/lib/*.py
+      - name: fixtures check
+        run: ./scripts/check-fixtures.sh
+      - name: contracts gate (source-level, без node_modules)
+        run: node scripts/check-contracts.mjs
+
+  web:
+    name: web (contracts, typecheck, vitest)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/desktop/web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: apps/desktop/web/package-lock.json
+      - name: npm ci
+        run: npm ci
+      - name: contracts gate
+        run: npm run check:contracts
+      - name: typecheck
+        run: npm run typecheck
+      - name: vitest
+        run: npm test

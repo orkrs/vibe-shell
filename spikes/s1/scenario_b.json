@@ -1,0 +1,1 @@
+[{"send": {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"clientInfo": {"name": "vs-sp1-probe", "version": "0.1.0", "entrypoint": "unknown"}, "capabilities": {"session_states": true}}}}, {"notify": {"jsonrpc": "2.0", "method": "initialized", "params": {}}}]

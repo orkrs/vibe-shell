@@ -1,0 +1,5653 @@
+{
+  "contract_version": 1,
+  "generated_at_ms": 1767225600000,
+  "projects": [
+    {
+      "id": "/home/u/proj1",
+      "path": "/home/u/proj1",
+      "name": "proj1",
+      "pinned": false,
+      "session_ids": [
+        "73b1ba0d-0000-4000-8000-000000000001",
+        "26c912c8-0000-4000-8000-000000000002",
+        "088e4674-0000-4000-8000-000000000003",
+        "9c2ed2e8-0000-4000-8000-000000000004"
+      ],
+      "blocked_count": 1,
+      "running_count": 2
+    },
+    {
+      "id": "/home/u/proj2",
+      "path": "/home/u/proj2",
+      "name": "proj2",
+      "pinned": true,
+      "session_ids": [
+        "2db1d5bc-0000-4000-8000-000000000005",
+        "c5ceae86-0000-4000-8000-000000000006",
+        "aec04b93-0000-4000-8000-000000000007"
+      ],
+      "blocked_count": 0,
+      "running_count": 2
+    },
+    {
+      "id": "/home/u/proj3",
+      "path": "/home/u/proj3",
+      "name": "proj3",
+      "pinned": false,
+      "session_ids": [
+        "7c8507cf-0000-4000-8000-000000000008",
+        "783b404b-0000-4000-8000-000000000009"
+      ],
+      "blocked_count": 1,
+      "running_count": 1
+    },
+    {
+      "id": "/tmp",
+      "path": "/tmp",
+      "name": "tmp",
+      "pinned": false,
+      "session_ids": [
+        "8bf3338a-0000-4000-8000-000000000010"
+      ],
+      "blocked_count": 0,
+      "running_count": 1
+    }
+  ],
+  "sessions": [
+    {
+      "id": "8bf3338a-0000-4000-8000-000000000010",
+      "project_id": "/tmp",
+      "identity": {
+        "kind": "Root",
+        "session_id": "8bf3338a-0000-4000-8000-000000000010",
+        "root_session_id": "8bf3338a-0000-4000-8000-000000000010",
+        "parent_session_id": null,
+        "depth": 0
+      },
+      "title": null,
+      "display_name": "Проверь бэкапы",
+      "preview": "Проверь бэкапы\nвторой строкой — в дереве не показывается",
+      "status": {
+        "status": {
+          "Running": {
+            "active_turn": "turn-2b315b"
+          }
+        },
+        "source": "Osc7501",
+        "at_ms": 1767225000000
+      },
+      "tokens": {
+        "input": 300,
+        "output": 60,
+        "total": 360,
+        "cached_input": null
+      },
+      "context": {
+        "input": 300,
+        "output": 60,
+        "total": 90,
+        "cached_input": null
+      },
+      "meta": {
+        "cwd": "/tmp",
+        "origin_cwd": null,
+        "active_model": "mistral-medium-2507",
+        "agent_name": "vibe",
+        "approval_policy": "",
+        "reasoning_effort": null
+      },
+      "pinned": false,
+      "archived": false,
+      "subagent_ids": [],
+      "created_at_ms": 1767221400000,
+      "updated_at_ms": 1767225000000
+    },
+    {
+      "id": "783b404b-0000-4000-8000-000000000009",
+      "project_id": "/home/u/proj3",
+      "identity": {
+        "kind": "Root",
+        "session_id": "783b404b-0000-4000-8000-000000000009",
+        "root_session_id": "783b404b-0000-4000-8000-000000000009",
+        "parent_session_id": null,
+        "depth": 0
+      },
+      "title": null,
+      "display_name": "Сверь схему конфига",
+      "preview": "Сверь схему конфига\nвторой строкой — в дереве не показывается",
+      "status": {
+        "status": {
+          "Blocked": {
+            "kind": "Permission"
+          }
+        },
+        "source": "Osc7501",
+        "at_ms": 1767225060000
+      },
+      "tokens": null,
+      "context": null,
+      "meta": {
+        "cwd": "/home/u/proj3",
+        "origin_cwd": null,
+        "active_model": "mistral-large-2411",
+        "agent_name": "accept-edits",
+        "approval_policy": "",
+        "reasoning_effort": null
+      },
+      "pinned": false,
+      "archived": false,
+      "subagent_ids": [],
+      "created_at_ms": 1767221460000,
+      "updated_at_ms": 1767225060000
+    },
+    {
+      "id": "7c8507cf-0000-4000-8000-000000000008",
+      "project_id": "/home/u/proj3",
+      "identity": {
+        "kind": "Root",
+        "session_id": "7c8507cf-0000-4000-8000-000000000008",
+        "root_session_id": "7c8507cf-0000-4000-8000-000000000008",
+        "parent_session_id": null,
+        "depth": 0
+      },
+      "title": null,
+      "display_name": "Разметь узкие места",
+      "preview": "Разметь узкие места\nвторой строкой — в дереве не показывается",
+      "status": {
+        "status": {
+          "Running": {
+            "active_turn": "turn-145850"
+          }
+        },
+        "source": "Osc7501",
+        "at_ms": 1767225120000
+      },
+      "tokens": {
+        "input": 9000,
+        "output": 1000,
+        "total": 10000,
+        "cached_input": 8000
+      },
+      "context": {
+        "input": 9000,
+        "output": 1000,
+        "total": 2500,
+        "cached_input": null
+      },
+      "meta": {
+        "cwd": "/home/u/proj3",
+        "origin_cwd": null,
+        "active_model": "mistral-small-2411",
+        "agent_name": "vibe",
+        "approval_policy": "",
+        "reasoning_effort": null
+      },
+      "pinned": false,
+      "archived": false,
+      "subagent_ids": [
+        "child-2b40c93950351b66345becd5"
+      ],
+      "created_at_ms": 1767221520000,
+      "updated_at_ms": 1767225120000
+    },
+    {
+      "id": "aec04b93-0000-4000-8000-000000000007",
+      "project_id": "/home/u/proj2",
+      "identity": {
+        "kind": "Root",
+        "session_id": "aec04b93-0000-4000-8000-000000000007",
+        "root_session_id": "aec04b93-0000-4000-8000-000000000007",
+        "parent_session_id": null,
+        "depth": 0
+      },
+      "title": null,
+      "display_name": "Собери релиз",
+      "preview": "Собери релиз\nвторой строкой — в дереве не показывается",
+      "status": {
+        "status": {
+          "Running": {
+            "active_turn": "turn-160f8b"
+          }
+        },
+        "source": "Osc7501",
+        "at_ms": 1767225180000
+      },
+      "tokens": {
+        "input": 15,
+        "output": 5,
+        "total": 20,
+        "cached_input": null
+      },
+      "context": {
+        "input": 15,
+        "output": 5,
+        "total": 5,
+        "cached_input": null
+      },
+      "meta": {
+        "cwd": "/home/u/proj2",
+        "origin_cwd": null,
+        "active_model": "mistral-medium-2507",
+        "agent_name": "accept-edits",
+        "approval_policy": "",
+        "reasoning_effort": null
+      },
+      "pinned": false,
+      "archived": false,
+      "subagent_ids": [
+        "child-c553ffb85cc191f56c5c27b4",
+        "child-89d4ba217161646dd454db68"
+      ],
+      "created_at_ms": 1767221580000,
+      "updated_at_ms": 1767225180000
+    },
+    {
+      "id": "c5ceae86-0000-4000-8000-000000000006",
+      "project_id": "/home/u/proj2",
+      "identity": {
+        "kind": "Root",
+        "session_id": "c5ceae86-0000-4000-8000-000000000006",
+        "root_session_id": "c5ceae86-0000-4000-8000-000000000006",
+        "parent_session_id": null,
+        "depth": 0
+      },
+      "title": null,
+      "display_name": "Останови флаки",
+      "preview": "Останови флаки\nвторой строкой — в дереве не показывается",
+      "status": {
+        "status": {
+          "Failed": {
+            "message": "прогон прерван: нет сети"
+          }
+        },
+        "source": "FileSummary",
+        "at_ms": 1767225240000
+      },
+      "tokens": null,
+      "context": null,
+      "meta": {
+        "cwd": "/home/u/proj2",
+        "origin_cwd": null,
+        "active_model": "mistral-large-2411",
+        "agent_name": "vibe",
+        "approval_policy": "",
+        "reasoning_effort": null
+      },
+      "pinned": false,
+      "archived": false,
+      "subagent_ids": [
+        "child-e58274c6d9766c00725ab404",
+        "child-b5e84ac36dce6fb5b6470a31",
+        "child-4614866b3533d220572f461a"
+      ],
+      "created_at_ms": 1767221640000,
+      "updated_at_ms": 1767225240000
+    },
+    {
+      "id": "2db1d5bc-0000-4000-8000-000000000005",
+      "project_id": "/home/u/proj2",
+      "identity": {
+        "kind": "Root",
+        "session_id": "2db1d5bc-0000-4000-8000-000000000005",
+        "root_session_id": "2db1d5bc-0000-4000-8000-000000000005",
+        "parent_session_id": null,
+        "depth": 0
+      },
+      "title": null,
+      "display_name": "Добавь логирование",
+      "preview": "Добавь логирование\nвторой строкой — в дереве не показывается",
+      "status": {
+        "status": {
+          "Running": {
+            "active_turn": "turn-4dd44c"
+          }
+        },
+        "source": "Osc7501",
+        "at_ms": 1767225300000
+      },
+      "tokens": {
+        "input": 2100,
+        "output": 640,
+        "total": 2740,
+        "cached_input": 1800
+      },
+      "context": {
+        "input": 2100,
+        "output": 640,
+        "total": 685,
+        "cached_input": null
+      },
+      "meta": {
+        "cwd": "/home/u/proj2",
+        "origin_cwd": null,
+        "active_model": "mistral-small-2411",
+        "agent_name": "accept-edits",
+        "approval_policy": "",
+        "reasoning_effort": null
+      },
+      "pinned": false,
+      "archived": false,
+      "subagent_ids": [
+        "child-fc1fb74b8a595d34b73130b9",
+        "child-1876f1bafa68db0a3da98b15",
+        "child-3ed6cf32796d00e3ef39938f",
+        "child-a4b4f31e5fc2c8d365bd2996",
+        "child-1d56e3abaf6c0208653d06ee",
+        "child-2494fc9d34a2da2ea1a98f44"
+      ],
+      "created_at_ms": 1767221700000,
+      "updated_at_ms": 1767225300000
+    },
+    {
+      "id": "9c2ed2e8-0000-4000-8000-000000000004",
+      "project_id": "/home/u/proj1",
+      "identity": {
+        "kind": "Root",
+        "session_id": "9c2ed2e8-0000-4000-8000-000000000004",
+        "root_session_id": "9c2ed2e8-0000-4000-8000-000000000004",
+        "parent_session_id": null,
+        "depth": 0
+      },
+      "title": null,
+      "display_name": "Проверь миграции",
+      "preview": "Проверь миграции\nвторой строкой — в дереве не показывается",
+      "status": {
+        "status": "Idle",
+        "source": "FileSummary",
+        "at_ms": 1767225360000
+      },
+      "tokens": {
+        "input": 40,
+        "output": 10,
+        "total": 50,
+        "cached_input": 0
+      },
+      "context": {
+        "input": 40,
+        "output": 10,
+        "total": 13,
+        "cached_input": null
+      },
+      "meta": {
+        "cwd": "/home/u/proj1",
+        "origin_cwd": null,
+        "active_model": "mistral-medium-2507",
+        "agent_name": "vibe",
+        "approval_policy": "",
+        "reasoning_effort": null
+      },
+      "pinned": false,
+      "archived": false,
+      "subagent_ids": [
+        "child-ea2588535da4e3eed9eed6ed",
+        "child-bd04dd378fafc32b227648ae",
+        "child-c18c5b71d68137db4fd833af",
+        "child-a10970f5ef1777e305f90503",
+        "child-c91f476a2ab6a1df83d665d1",
+        "child-22e5ca00454c34ad1ba793f2",
+        "child-e78141424545265df04bfef1",
+        "child-6309517a779176f165b16710"
+      ],
+      "created_at_ms": 1767221760000,
+      "updated_at_ms": 1767225360000
+    },
+    {
+      "id": "088e4674-0000-4000-8000-000000000003",
+      "project_id": "/home/u/proj1",
+      "identity": {
+        "kind": "Root",
+        "session_id": "088e4674-0000-4000-8000-000000000003",
+        "root_session_id": "088e4674-0000-4000-8000-000000000003",
+        "parent_session_id": null,
+        "depth": 0
+      },
+      "title": null,
+      "display_name": "Обнови зависимости",
+      "preview": "Обнови зависимости\nвторой строкой — в дереве не показывается",
+      "status": {
+        "status": {
+          "Running": {
+            "active_turn": "turn-11d52d"
+          }
+        },
+        "source": "Osc7501",
+        "at_ms": 1767225420000
+      },
+      "tokens": null,
+      "context": null,
+      "meta": {
+        "cwd": "/home/u/proj1",
+        "origin_cwd": null,
+        "active_model": "mistral-large-2411",
+        "agent_name": "accept-edits",
+        "approval_policy": "",
+        "reasoning_effort": null
+      },
+      "pinned": true,
+      "archived": false,
+      "subagent_ids": [
+        "child-312787354061cf3b7e8715fb",
+        "child-930e9b6c00ccd441c992a2f9",
+        "child-8d902250cb4df8a0e1c5ce09",
+        "child-fc2eb0d27812ccd988d7f99c",
+        "child-b40ad43f93bc5f4a189a9d6a",
+        "child-79d2e51cd881a5cd4756a123",
+        "child-aeb0c7c15ffe9e5520301655",
+        "child-24aee827b395353ae55176e3",
+        "child-7e0e41554e0f248c84be9ad9",
+        "child-8195b2cecb191f0bb4b7d2b1",
+        "child-e9c3550b42479d44882999f4",
+        "child-868f680379bc262d4b6f1582"
+      ],
+      "created_at_ms": 1767221820000,
+      "updated_at_ms": 1767225420000
+    },
+    {
+      "id": "26c912c8-0000-4000-8000-000000000002",
+      "project_id": "/home/u/proj1",
+      "identity": {
+        "kind": "Root",
+        "session_id": "26c912c8-0000-4000-8000-000000000002",
+        "root_session_id": "26c912c8-0000-4000-8000-000000000002",
+        "parent_session_id": null,
+        "depth": 0
+      },
+      "title": null,
+      "display_name": "Разбери падение теста",
+      "preview": "Разбери падение теста\nвторой строкой — в дереве не показывается",
+      "status": {
+        "status": {
+          "Blocked": {
+            "kind": "Permission"
+          }
+        },
+        "source": "Osc7501",
+        "at_ms": 1767225480000
+      },
+      "tokens": {
+        "input": 800,
+        "output": 120,
+        "total": 920,
+        "cached_input": null
+      },
+      "context": {
+        "input": 800,
+        "output": 120,
+        "total": 230,
+        "cached_input": null
+      },
+      "meta": {
+        "cwd": "/home/u/proj1",
+        "origin_cwd": null,
+        "active_model": "mistral-small-2411",
+        "agent_name": "vibe",
+        "approval_policy": "",
+        "reasoning_effort": null
+      },
+      "pinned": false,
+      "archived": false,
+      "subagent_ids": [
+        "child-f9b0d5c59f7c178452953a39",
+        "child-482b3996d1d23864c56b681e",
+        "child-587115491ca5c42cc13cda04",
+        "child-4c3ff07513316e8a69ac3620",
+        "child-14305f5e42bbcc981574b361",
+        "child-ad3fdabfdaa1109630ce9304",
+        "child-a69a478fb3c87fd965f014e3",
+        "child-0bb9278f9b9c4d2065d2e5ef",
+        "child-44e80352e185e3cbaaf0a684",
+        "child-53a7ffb2873821edb8e01795",
+        "child-4714a715d5f49c7391895663",
+        "child-87d42f5827d3722f769ff42c",
+        "child-6d77ff215952c93c9555a920",
+        "child-845f381a92c6ea6883a14999",
+        "child-29d43ca6e81d62c98d983181",
+        "child-afbacd57ca5d6e136ce2ac19",
+        "child-37abd55df056632a1f62376f",
+        "child-a8511015680d05dfcfde21b0",
+        "child-c672aa1dc1fb8348d8837032",
+        "child-5e503eb5766a98b3506f5a69"
+      ],
+      "created_at_ms": 1767221880000,
+      "updated_at_ms": 1767225480000
+    },
+    {
+      "id": "73b1ba0d-0000-4000-8000-000000000001",
+      "project_id": "/home/u/proj1",
+      "identity": {
+        "kind": "Root",
+        "session_id": "73b1ba0d-0000-4000-8000-000000000001",
+        "root_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+        "parent_session_id": null,
+        "depth": 0
+      },
+      "title": null,
+      "display_name": "Почини сборку",
+      "preview": "Почини сборку\nвторой строкой — в дереве не показывается",
+      "status": {
+        "status": {
+          "Running": {
+            "active_turn": "turn-d380da"
+          }
+        },
+        "source": "Osc7501",
+        "at_ms": 1767225540000
+      },
+      "tokens": {
+        "input": 1200,
+        "output": 340,
+        "total": 1540,
+        "cached_input": 1000
+      },
+      "context": {
+        "input": 1200,
+        "output": 340,
+        "total": 385,
+        "cached_input": null
+      },
+      "meta": {
+        "cwd": "/home/u/proj1",
+        "origin_cwd": null,
+        "active_model": "mistral-medium-2507",
+        "agent_name": "accept-edits",
+        "approval_policy": "",
+        "reasoning_effort": null
+      },
+      "pinned": true,
+      "archived": false,
+      "subagent_ids": [
+        "child-87ad126d009fe72c591355e1",
+        "child-ed10995a3c9204d235554c86",
+        "child-1f6819e5dfa517beebb0c9aa",
+        "child-927c8d18e38e9f96d2347bbc",
+        "child-4f48aa64e9c4c154474459ff",
+        "child-1a5b72a803f8dac482e8d212",
+        "child-29b5599e52b2303e0493e4d5",
+        "child-68e06eb0472ea5ceb4333086",
+        "child-f13a5acdd124e425c92e2a3e",
+        "child-cfc4082d4bcf2c43bea9cf58",
+        "child-8bcc9782aeb2d249221c0ff5",
+        "child-25c9851dfc421846c63e2fd0",
+        "child-ec30ad1a9eeddc8458230183",
+        "child-7fd93adab5ed37f4c0de8d3f",
+        "child-0b5b4d012e26b6cb67eb7f4d",
+        "child-a861ec04542925a989b4671d",
+        "child-83c9a709e0972b098a004a1a",
+        "child-7cdc91177f5cf02c3ba0354d",
+        "child-3e7b57715779a135a35fec64",
+        "child-2085ea10fbdc68dcec3a2ba5",
+        "child-f209c85d37c9fd841a5f3517",
+        "child-530fcd522600123be528c39d",
+        "child-5d91ed8c779a461eebc3b020",
+        "child-5b7f3e2012f2b17ca1f5f937",
+        "child-558eee3002ca4e89a0af8bd3",
+        "child-216581d75977cc91b139f427",
+        "child-10e4818e215b058fb2c12701",
+        "child-d20f153cb1c084078f0ddca4",
+        "child-e3b2582ab9c83f679fdf7195",
+        "child-437671c4f80993d887bd4d2c",
+        "child-7e323a3706f24913885fbfc7",
+        "child-198f2426daab932f23147582",
+        "child-191bfbf8d1ce351510214684",
+        "child-8197cf05b21073e75814b3fc",
+        "child-c193cff0c7ab38fb21011761",
+        "child-fce3613caca6b9aa8847ed48",
+        "child-5369e79053202898a5f96e19",
+        "child-446083c51cdaf211639a352d",
+        "child-0a1cc3e7034a2855f0f8bf36",
+        "child-ae2c8b9af4d5fe65feb3f4da",
+        "child-5a7efa839d71218ae7155379",
+        "child-72cac2592c0c9d7282d3c037",
+        "child-86c2d3e6424d626946220c75",
+        "child-88b4ce13a8498443d1f7b001",
+        "child-b05259fd66d8e3e328950b99",
+        "child-6cf6d1e5a302b61dc7f3847f",
+        "child-cda417f7221681f0d7fb011a",
+        "child-e3bcccfc660d67c753d3d34e"
+      ],
+      "created_at_ms": 1767221940000,
+      "updated_at_ms": 1767225540000
+    },
+    {
+      "id": "child-87ad126d009fe72c591355e1",
+      "project_id": "/home/u/proj1",
+      "identity": {
+        "kind": "Subagent",
+        "session_id": "child-87ad126d009fe72c591355e1",
+        "root_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+        "parent_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+        "depth": 1
+      },
+      "title": null,
+      "display_name": "сессия 591355e1",
+      "preview": "субагент planner: читаю файлы\nвторой строкой — в дереве не показывается",
+      "status": {
+        "status": {
+          "Running": {
+            "active_turn": "turn-a576ef"
+          }
+        },
+        "source": "Osc7501",
+        "at_ms": 1767225539000
+      },
+      "tokens": null,
+      "context": null,
+      "meta": {
+        "cwd": "/home/u/proj1",
+        "origin_cwd": null,
+        "active_model": null,
+        "agent_name": "planner",
+        "approval_policy": null,
+        "reasoning_effort": null
+      },
+      "pinned": false,
+      "archived": false,
+      "subagent_ids": [],
+      "created_at_ms": 1767224939000,
+      "updated_at_ms": 1767225539000
+    },
+    {
+      "id": "child-ed10995a3c9204d235554c86",
+      "project_id": "/home/u/proj1",
+      "identity": {
+        "kind": "Subagent",
+        "session_id": "child-ed10995a3c9204d235554c86",
+        "root_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+        "parent_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+        "depth": 1
+      },
+      "title": null,
+      "display_name": "сессия 35554c86",
+      "preview": "субагент reviewer: читаю файлы\nвторой строкой — в дереве не показывается",
+      "status": {
+        "status": {
+          "Blocked": {
+            "kind": "Permission"
+          }
+        },
+        "source": "Osc7501",
+        "at_ms": 1767225538000
+      },
+      "tokens": null,
+      "context": null,
+      "meta": {
+        "cwd": "/home/u/proj1",
+        "origin_cwd": null,
+        "active_model": null,
+        "agent_name": "reviewer",
+        "approval_policy": null,
+        "reasoning_effort": null
+      },
+      "pinned": false,
+      "archived": false,
+      "subagent_ids": [],
+      "created_at_ms": 1767224938000,
+      "updated_at_ms": 1767225538000
+    },
+    {
+      "id": "child-1f6819e5dfa517beebb0c9aa",
+      "project_id": "/home/u/proj1",
+      "identity": {
+        "kind": "Subagent",
+        "session_id": "child-1f6819e5dfa517beebb0c9aa",
+        "root_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+        "parent_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+        "depth": 1
+      },
+      "title": null,
+      "display_name": "сессия ebb0c9aa",
+      "preview": "субагент explorer: читаю файлы\nвторой строкой — в дереве не показывается",
+      "status": {
+        "status": {
+          "Failed": {
+            "message": "прогон прерван: нет сети"
+          }
+        },
+        "source": "FileSummary",
+        "at_ms": 1767225537000
+      },
+      "tokens": null,
+      "context": null,
+      "meta": {
+        "cwd": "/home/u/proj1",
+        "origin_cwd": null,
+        "active_model": null,
+        "agent_name": "explorer",
+        "approval_policy": null,
+        "reasoning_effort": null
+      },
+      "pinned": false,
+      "archived": false,
+      "subagent_ids": [],
+      "created_at_ms": 1767224937000,
+      "updated_at_ms": 1767225537000
+    },
+    {
+      "id": "child-927c8d18e38e9f96d2347bbc",
+      "project_id": "/home/u/proj1",
+      "identity": {
+        "kind": "Subagent",
+        "session_id": "child-927c8d18e38e9f96d2347bbc",
+        "root_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+        "parent_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+        "depth": 1
+      },
+      "title": null,
+      "display_name": "сессия d2347bbc",
+      "preview": "субагент planner: читаю файлы\nвторой строкой — в дереве не показывается",
+      "status": {
+        "status": "Idle",
+        "source": "FileSummary",
+        "at_ms": 1767225536000
+      },
+      "tokens": null,
+      "context": null,
+      "meta": {
+        "cwd": "/home/u/proj1",
+        "origin_cwd": null,
+        "active_model": null,
+        "agent_name": "planner",
+        "approval_policy": null,
+        "reasoning_effort": null
+      },
+      "pinned": false,
+      "archived": false,
+      "subagent_ids": [],
+      "created_at_ms": 1767224936000,
+      "updated_at_ms": 1767225536000
+    },
+    {
+      "id": "child-4f48aa64e9c4c154474459ff",
+      "project_id": "/home/u/proj1",
+      "identity": {
+        "kind": "Subagent",
+        "session_id": "child-4f48aa64e9c4c154474459ff",
+        "root_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+        "parent_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+        "depth": 1
+      },
+      "title": null,
+      "display_name": "сессия 474459ff",
+      "preview": "субагент reviewer: читаю файлы\nвторой строкой — в дереве не показывается",
+      "status": {
+        "status": "Idle",
+        "source": "FileSummary",
+        "at_ms": 1767225535000
+      },
+      "tokens": null,
+      "context": null,
+      "meta": {
+        "cwd": "/home/u/proj1",
+        "origin_cwd": null,
+        "active_model": null,
+        "agent_name": "reviewer",
+        "approval_policy": null,
+        "reasoning_effort": null
+      },
+      "pinned": false,
+      "archived": false,
+      "subagent_ids": [],
+      "created_at_ms": 1767224935000,
+      "updated_at_ms": 1767225535000
+    },
+    {
+      "id": "child-1a5b72a803f8dac482e8d212",
+      "project_id": "/home/u/proj1",
+      "identity": {
+        "kind": "Subagent",
+        "session_id": "child-1a5b72a803f8dac482e8d212",
+        "root_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+        "parent_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+        "depth": 1
+      },
+      "title": null,
+      "display_name": "сессия 82e8d212",
+      "preview": "субагент explorer: читаю файлы\nвторой строкой — в дереве не показывается",
+      "status": {
+        "status": "Idle",
+        "source": "FileSummary",
+        "at_ms": 1767225534000
+      },
+      "tokens": null,
+      "context": null,
+      "meta": {
+        "cwd": "/home/u/proj1",
+        "origin_cwd": null,
+        "active_model": null,
+        "agent_name": "explorer",
+        "approval_policy": null,
+        "reasoning_effort": null
+      },
+      "pinned": false,
+      "archived": false,
+      "subagent_ids": [],
+      "created_at_ms": 1767224934000,
+      "updated_at_ms": 1767225534000
+    },
+    {
+      "id": "child-29b5599e52b2303e0493e4d5",
+      "project_id": "/home/u/proj1",
+      "identity": {
+        "kind": "Subagent",
+        "session_id": "child-29b5599e52b2303e0493e4d5",
+        "root_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+        "parent_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+        "depth": 1
+      },
+      "title": null,
+      "display_name": "сессия 0493e4d5",
+      "preview": "субагент planner: читаю файлы\nвторой строкой — в дереве не показывается",
+      "status": {
+        "status": "Idle",
+        "source": "FileSummary",
+        "at_ms": 1767225533000
+      },
+      "tokens": null,
+      "context": null,
+      "meta": {
+        "cwd": "/home/u/proj1",
+        "origin_cwd": null,
+        "active_model": null,
+        "agent_name": "planner",
+        "approval_policy": null,
+        "reasoning_effort": null
+      },
+      "pinned": false,
+      "archived": false,
+      "subagent_ids": [],
+      "created_at_ms": 1767224933000,
+      "updated_at_ms": 1767225533000
+    },
+    {
+      "id": "child-68e06eb0472ea5ceb4333086",
+      "project_id": "/home/u/proj1",
+      "identity": {
+        "kind": "Subagent",
+        "session_id": "child-68e06eb0472ea5ceb4333086",
+        "root_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+        "parent_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+        "depth": 1
+      },
+      "title": null,
+      "display_name": "сессия b4333086",
+      "preview": "субагент reviewer: читаю файлы\nвторой строкой — в дереве не показывается",
+      "status": {
+        "status": "Idle",
+        "source": "FileSummary",
+        "at_ms": 1767225532000
+      },
+      "tokens": null,
+      "context": null,
+      "meta": {
+        "cwd": "/home/u/proj1",
+        "origin_cwd": null,
+        "active_model": null,
+        "agent_name": "reviewer",
+        "approval_policy": null,
+        "reasoning_effort": null
+      },
+      "pinned": false,
+      "archived": false,
+      "subagent_ids": [],
+      "created_at_ms": 1767224932000,
+      "updated_at_ms": 1767225532000
+    },
+    {
+      "id": "child-f13a5acdd124e425c92e2a3e",
+      "project_id": "/home/u/proj1",
+      "identity": {
+        "kind": "Subagent",
+        "session_id": "child-f13a5acdd124e425c92e2a3e",
+        "root_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+        "parent_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+        "depth": 1
+      },
+      "title": null,
+      "display_name": "сессия c92e2a3e",
+      "preview": "субагент explorer: читаю файлы\nвторой строкой — в дереве не показывается",
+      "status": {
+        "status": "Idle",
+        "source": "FileSummary",
+        "at_ms": 1767225531000
+      },
+      "tokens": null,
+      "context": null,
+      "meta": {
+        "cwd": "/home/u/proj1",
+        "origin_cwd": null,
+        "active_model": null,
+        "agent_name": "explorer",
+        "approval_policy": null,
+        "reasoning_effort": null
+      },
+      "pinned": false,
+      "archived": false,
+      "subagent_ids": [],
+      "created_at_ms": 1767224931000,
+      "updated_at_ms": 1767225531000
+    },
+    {
+      "id": "child-cfc4082d4bcf2c43bea9cf58",
+      "project_id": "/home/u/proj1",
+      "identity": {
+        "kind": "Subagent",
+        "session_id": "child-cfc4082d4bcf2c43bea9cf58",
+        "root_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+        "parent_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+        "depth": 1
+      },
+      "title": null,
+      "display_name": "сессия bea9cf58",
+      "preview": "субагент planner: читаю файлы\nвторой строкой — в дереве не показывается",
+      "status": {
+        "status": "Idle",
+        "source": "FileSummary",
+        "at_ms": 1767225530000
+      },
+      "tokens": null,
+      "context": null,
+      "meta": {
+        "cwd": "/home/u/proj1",
+        "origin_cwd": null,
+        "active_model": null,
+        "agent_name": "planner",
+        "approval_policy": null,
+        "reasoning_effort": null
+      },
+      "pinned": false,
+      "archived": false,
+      "subagent_ids": [],
+      "created_at_ms": 1767224930000,
+      "updated_at_ms": 1767225530000
+    },
+    {
+      "id": "child-8bcc9782aeb2d249221c0ff5",
+      "project_id": "/home/u/proj1",
+      "identity": {
+        "kind": "Subagent",
+        "session_id": "child-8bcc9782aeb2d249221c0ff5",
+        "root_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+        "parent_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+        "depth": 1
+      },
+      "title": null,
+      "display_name": "сессия 221c0ff5",
+      "preview": "субагент reviewer: читаю файлы\nвторой строкой — в дереве не показывается",
+      "status": {
+        "status": "Idle",
+        "source": "FileSummary",
+        "at_ms": 1767225529000
+      },
+      "tokens": null,
+      "context": null,
+      "meta": {
+        "cwd": "/home/u/proj1",
+        "origin_cwd": null,
+        "active_model": null,
+        "agent_name": "reviewer",
+        "approval_policy": null,
+        "reasoning_effort": null
+      },
+      "pinned": false,
+      "archived": false,
+      "subagent_ids": [],
+      "created_at_ms": 1767224929000,
+      "updated_at_ms": 1767225529000
+    },
+    {
+      "id": "child-25c9851dfc421846c63e2fd0",
+      "project_id": "/home/u/proj1",
+      "identity": {
+        "kind": "Subagent",
+        "session_id": "child-25c9851dfc421846c63e2fd0",
+        "root_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+        "parent_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+        "depth": 1
+      },
+      "title": null,
+      "display_name": "сессия c63e2fd0",
+      "preview": "субагент explorer: читаю файлы\nвторой строкой — в дереве не показывается",
+      "status": {
+        "status": "Idle",
+        "source": "FileSummary",
+        "at_ms": 1767225528000
+      },
+      "tokens": null,
+      "context": null,
+      "meta": {
+        "cwd": "/home/u/proj1",
+        "origin_cwd": null,
+        "active_model": null,
+        "agent_name": "explorer",
+        "approval_policy": null,
+        "reasoning_effort": null
+      },
+      "pinned": false,
+      "archived": false,
+      "subagent_ids": [],
+      "created_at_ms": 1767224928000,
+      "updated_at_ms": 1767225528000
+    },
+    {
+      "id": "child-ec30ad1a9eeddc8458230183",
+      "project_id": "/home/u/proj1",
+      "identity": {
+        "kind": "Subagent",
+        "session_id": "child-ec30ad1a9eeddc8458230183",
+        "root_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+        "parent_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+        "depth": 1
+      },
+      "title": null,
+      "display_name": "сессия 58230183",
+      "preview": "субагент planner: читаю файлы\nвторой строкой — в дереве не показывается",
+      "status": {
+        "status": "Idle",
+        "source": "FileSummary",
+        "at_ms": 1767225527000
+      },
+      "tokens": null,
+      "context": null,
+      "meta": {
+        "cwd": "/home/u/proj1",
+        "origin_cwd": null,
+        "active_model": null,
+        "agent_name": "planner",
+        "approval_policy": null,
+        "reasoning_effort": null
+      },
+      "pinned": false,
+      "archived": false,
+      "subagent_ids": [],
+      "created_at_ms": 1767224927000,
+      "updated_at_ms": 1767225527000
+    },
+    {
+      "id": "child-7fd93adab5ed37f4c0de8d3f",
+      "project_id": "/home/u/proj1",
+      "identity": {
+        "kind": "Subagent",
+        "session_id": "child-7fd93adab5ed37f4c0de8d3f",
+        "root_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+        "parent_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+        "depth": 1
+      },
+      "title": null,
+      "display_name": "сессия c0de8d3f",
+      "preview": "субагент reviewer: читаю файлы\nвторой строкой — в дереве не показывается",
+      "status": {
+        "status": "Idle",
+        "source": "FileSummary",
+        "at_ms": 1767225526000
+      },
+      "tokens": null,
+      "context": null,
+      "meta": {
+        "cwd": "/home/u/proj1",
+        "origin_cwd": null,
+        "active_model": null,
+        "agent_name": "reviewer",
+        "approval_policy": null,
+        "reasoning_effort": null
+      },
+      "pinned": false,
+      "archived": false,
+      "subagent_ids": [],
+      "created_at_ms": 1767224926000,
+      "updated_at_ms": 1767225526000
+    },
+    {
+      "id": "child-0b5b4d012e26b6cb67eb7f4d",
+      "project_id": "/home/u/proj1",
+      "identity": {
+        "kind": "Subagent",
+        "session_id": "child-0b5b4d012e26b6cb67eb7f4d",
+        "root_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+        "parent_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+        "depth": 1
+      },
+      "title": null,
+      "display_name": "сессия 67eb7f4d",
+      "preview": "субагент explorer: читаю файлы\nвторой строкой — в дереве не показывается",
+      "status": {
+        "status": "Idle",
+        "source": "FileSummary",
+        "at_ms": 1767225525000
+      },
+      "tokens": null,
+      "context": null,
+      "meta": {
+        "cwd": "/home/u/proj1",
+        "origin_cwd": null,
+        "active_model": null,
+        "agent_name": "explorer",
+        "approval_policy": null,
+        "reasoning_effort": null
+      },
+      "pinned": false,
+      "archived": false,
+      "subagent_ids": [],
+      "created_at_ms": 1767224925000,
+      "updated_at_ms": 1767225525000
+    },
+    {
+      "id": "child-a861ec04542925a989b4671d",
+      "project_id": "/home/u/proj1",
+      "identity": {
+        "kind": "Subagent",
+        "session_id": "child-a861ec04542925a989b4671d",
+        "root_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+        "parent_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+        "depth": 1
+      },
+      "title": null,
+      "display_name": "сессия 89b4671d",
+      "preview": "субагент planner: читаю файлы\nвторой строкой — в дереве не показывается",
+      "status": {
+        "status": "Idle",
+        "source": "FileSummary",
+        "at_ms": 1767225524000
+      },
+      "tokens": null,
+      "context": null,
+      "meta": {
+        "cwd": "/home/u/proj1",
+        "origin_cwd": null,
+        "active_model": null,
+        "agent_name": "planner",
+        "approval_policy": null,
+        "reasoning_effort": null
+      },
+      "pinned": false,
+      "archived": false,
+      "subagent_ids": [],
+      "created_at_ms": 1767224924000,
+      "updated_at_ms": 1767225524000
+    },
+    {
+      "id": "child-83c9a709e0972b098a004a1a",
+      "project_id": "/home/u/proj1",
+      "identity": {
+        "kind": "Subagent",
+        "session_id": "child-83c9a709e0972b098a004a1a",
+        "root_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+        "parent_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+        "depth": 1
+      },
+      "title": null,
+      "display_name": "сессия 8a004a1a",
+      "preview": "субагент reviewer: читаю файлы\nвторой строкой — в дереве не показывается",
+      "status": {
+        "status": "Idle",
+        "source": "FileSummary",
+        "at_ms": 1767225523000
+      },
+      "tokens": null,
+      "context": null,
+      "meta": {
+        "cwd": "/home/u/proj1",
+        "origin_cwd": null,
+        "active_model": null,
+        "agent_name": "reviewer",
+        "approval_policy": null,
+        "reasoning_effort": null
+      },
+      "pinned": false,
+      "archived": false,
+      "subagent_ids": [],
+      "created_at_ms": 1767224923000,
+      "updated_at_ms": 1767225523000
+    },
+    {
+      "id": "child-7cdc91177f5cf02c3ba0354d",
+      "project_id": "/home/u/proj1",
+      "identity": {
+        "kind": "Subagent",
+        "session_id": "child-7cdc91177f5cf02c3ba0354d",
+        "root_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+        "parent_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+        "depth": 1
+      },
+      "title": null,
+      "display_name": "сессия 3ba0354d",
+      "preview": "субагент explorer: читаю файлы\nвторой строкой — в дереве не показывается",
+      "status": {
+        "status": "Idle",
+        "source": "FileSummary",
+        "at_ms": 1767225522000
+      },
+      "tokens": null,
+      "context": null,
+      "meta": {
+        "cwd": "/home/u/proj1",
+        "origin_cwd": null,
+        "active_model": null,
+        "agent_name": "explorer",
+        "approval_policy": null,
+        "reasoning_effort": null
+      },
+      "pinned": false,
+      "archived": false,
+      "subagent_ids": [],
+      "created_at_ms": 1767224922000,
+      "updated_at_ms": 1767225522000
+    },
+    {
+      "id": "child-3e7b57715779a135a35fec64",
+      "project_id": "/home/u/proj1",
+      "identity": {
+        "kind": "Subagent",
+        "session_id": "child-3e7b57715779a135a35fec64",
+        "root_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+        "parent_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+        "depth": 1
+      },
+      "title": null,
+      "display_name": "сессия a35fec64",
+      "preview": "субагент planner: читаю файлы\nвторой строкой — в дереве не показывается",
+      "status": {
+        "status": "Idle",
+        "source": "FileSummary",
+        "at_ms": 1767225521000
+      },
+      "tokens": null,
+      "context": null,
+      "meta": {
+        "cwd": "/home/u/proj1",
+        "origin_cwd": null,
+        "active_model": null,
+        "agent_name": "planner",
+        "approval_policy": null,
+        "reasoning_effort": null
+      },
+      "pinned": false,
+      "archived": false,
+      "subagent_ids": [],
+      "created_at_ms": 1767224921000,
+      "updated_at_ms": 1767225521000
+    },
+    {
+      "id": "child-2085ea10fbdc68dcec3a2ba5",
+      "project_id": "/home/u/proj1",
+      "identity": {
+        "kind": "Subagent",
+        "session_id": "child-2085ea10fbdc68dcec3a2ba5",
+        "root_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+        "parent_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+        "depth": 1
+      },
+      "title": null,
+      "display_name": "сессия ec3a2ba5",
+      "preview": "субагент reviewer: читаю файлы\nвторой строкой — в дереве не показывается",
+      "status": {
+        "status": "Idle",
+        "source": "FileSummary",
+        "at_ms": 1767225520000
+      },
+      "tokens": null,
+      "context": null,
+      "meta": {
+        "cwd": "/home/u/proj1",
+        "origin_cwd": null,
+        "active_model": null,
+        "agent_name": "reviewer",
+        "approval_policy": null,
+        "reasoning_effort": null
+      },
+      "pinned": false,
+      "archived": false,
+      "subagent_ids": [],
+      "created_at_ms": 1767224920000,
+      "updated_at_ms": 1767225520000
+    },
+    {
+      "id": "child-f209c85d37c9fd841a5f3517",
+      "project_id": "/home/u/proj1",
+      "identity": {
+        "kind": "Subagent",
+        "session_id": "child-f209c85d37c9fd841a5f3517",
+        "root_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+        "parent_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+        "depth": 1
+      },
+      "title": null,
+      "display_name": "сессия 1a5f3517",
+      "preview": "субагент explorer: читаю файлы\nвторой строкой — в дереве не показывается",
+      "status": {
+        "status": "Idle",
+        "source": "FileSummary",
+        "at_ms": 1767225519000
+      },
+      "tokens": null,
+      "context": null,
+      "meta": {
+        "cwd": "/home/u/proj1",
+        "origin_cwd": null,
+        "active_model": null,
+        "agent_name": "explorer",
+        "approval_policy": null,
+        "reasoning_effort": null
+      },
+      "pinned": false,
+      "archived": false,
+      "subagent_ids": [],
+      "created_at_ms": 1767224919000,
+      "updated_at_ms": 1767225519000
+    },
+    {
+      "id": "child-530fcd522600123be528c39d",
+      "project_id": "/home/u/proj1",
+      "identity": {
+        "kind": "Subagent",
+        "session_id": "child-530fcd522600123be528c39d",
+        "root_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+        "parent_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+        "depth": 1
+      },
+      "title": null,
+      "display_name": "сессия e528c39d",
+      "preview": "субагент planner: читаю файлы\nвторой строкой — в дереве не показывается",
+      "status": {
+        "status": "Idle",
+        "source": "FileSummary",
+        "at_ms": 1767225518000
+      },
+      "tokens": null,
+      "context": null,
+      "meta": {
+        "cwd": "/home/u/proj1",
+        "origin_cwd": null,
+        "active_model": null,
+        "agent_name": "planner",
+        "approval_policy": null,
+        "reasoning_effort": null
+      },
+      "pinned": false,
+      "archived": false,
+      "subagent_ids": [],
+      "created_at_ms": 1767224918000,
+      "updated_at_ms": 1767225518000
+    },
+    {
+      "id": "child-5d91ed8c779a461eebc3b020",
+      "project_id": "/home/u/proj1",
+      "identity": {
+        "kind": "Subagent",
+        "session_id": "child-5d91ed8c779a461eebc3b020",
+        "root_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+        "parent_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+        "depth": 1
+      },
+      "title": null,
+      "display_name": "сессия ebc3b020",
+      "preview": "субагент reviewer: читаю файлы\nвторой строкой — в дереве не показывается",
+      "status": {
+        "status": "Idle",
+        "source": "FileSummary",
+        "at_ms": 1767225517000
+      },
+      "tokens": null,
+      "context": null,
+      "meta": {
+        "cwd": "/home/u/proj1",
+        "origin_cwd": null,
+        "active_model": null,
+        "agent_name": "reviewer",
+        "approval_policy": null,
+        "reasoning_effort": null
+      },
+      "pinned": false,
+      "archived": false,
+      "subagent_ids": [],
+      "created_at_ms": 1767224917000,
+      "updated_at_ms": 1767225517000
+    },
+    {
+      "id": "child-5b7f3e2012f2b17ca1f5f937",
+      "project_id": "/home/u/proj1",
+      "identity": {
+        "kind": "Subagent",
+        "session_id": "child-5b7f3e2012f2b17ca1f5f937",
+        "root_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+        "parent_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+        "depth": 1
+      },
+      "title": null,
+      "display_name": "сессия a1f5f937",
+      "preview": "субагент explorer: читаю файлы\nвторой строкой — в дереве не показывается",
+      "status": {
+        "status": "Idle",
+        "source": "FileSummary",
+        "at_ms": 1767225516000
+      },
+      "tokens": null,
+      "context": null,
+      "meta": {
+        "cwd": "/home/u/proj1",
+        "origin_cwd": null,
+        "active_model": null,
+        "agent_name": "explorer",
+        "approval_policy": null,
+        "reasoning_effort": null
+      },
+      "pinned": false,
+      "archived": false,
+      "subagent_ids": [],
+      "created_at_ms": 1767224916000,
+      "updated_at_ms": 1767225516000
+    },
+    {
+      "id": "child-558eee3002ca4e89a0af8bd3",
+      "project_id": "/home/u/proj1",
+      "identity": {
+        "kind": "Subagent",
+        "session_id": "child-558eee3002ca4e89a0af8bd3",
+        "root_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+        "parent_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+        "depth": 1
+      },
+      "title": null,
+      "display_name": "сессия a0af8bd3",
+      "preview": "субагент planner: читаю файлы\nвторой строкой — в дереве не показывается",
+      "status": {
+        "status": "Idle",
+        "source": "FileSummary",
+        "at_ms": 1767225515000
+      },
+      "tokens": null,
+      "context": null,
+      "meta": {
+        "cwd": "/home/u/proj1",
+        "origin_cwd": null,
+        "active_model": null,
+        "agent_name": "planner",
+        "approval_policy": null,
+        "reasoning_effort": null
+      },
+      "pinned": false,
+      "archived": false,
+      "subagent_ids": [],
+      "created_at_ms": 1767224915000,
+      "updated_at_ms": 1767225515000
+    },
+    {
+      "id": "child-216581d75977cc91b139f427",
+      "project_id": "/home/u/proj1",
+      "identity": {
+        "kind": "Subagent",
+        "session_id": "child-216581d75977cc91b139f427",
+        "root_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+        "parent_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+        "depth": 1
+      },
+      "title": null,
+      "display_name": "сессия b139f427",
+      "preview": "субагент reviewer: читаю файлы\nвторой строкой — в дереве не показывается",
+      "status": {
+        "status": "Idle",
+        "source": "FileSummary",
+        "at_ms": 1767225514000
+      },
+      "tokens": null,
+      "context": null,
+      "meta": {
+        "cwd": "/home/u/proj1",
+        "origin_cwd": null,
+        "active_model": null,
+        "agent_name": "reviewer",
+        "approval_policy": null,
+        "reasoning_effort": null
+      },
+      "pinned": false,
+      "archived": false,
+      "subagent_ids": [],
+      "created_at_ms": 1767224914000,
+      "updated_at_ms": 1767225514000
+    },
+    {
+      "id": "child-10e4818e215b058fb2c12701",
+      "project_id": "/home/u/proj1",
+      "identity": {
+        "kind": "Subagent",
+        "session_id": "child-10e4818e215b058fb2c12701",
+        "root_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+        "parent_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+        "depth": 1
+      },
+      "title": null,
+      "display_name": "сессия b2c12701",
+      "preview": "субагент explorer: читаю файлы\nвторой строкой — в дереве не показывается",
+      "status": {
+        "status": "Idle",
+        "source": "FileSummary",
+        "at_ms": 1767225513000
+      },
+      "tokens": null,
+      "context": null,
+      "meta": {
+        "cwd": "/home/u/proj1",
+        "origin_cwd": null,
+        "active_model": null,
+        "agent_name": "explorer",
+        "approval_policy": null,
+        "reasoning_effort": null
+      },
+      "pinned": false,
+      "archived": false,
+      "subagent_ids": [],
+      "created_at_ms": 1767224913000,
+      "updated_at_ms": 1767225513000
+    },
+    {
+      "id": "child-d20f153cb1c084078f0ddca4",
+      "project_id": "/home/u/proj1",
+      "identity": {
+        "kind": "Subagent",
+        "session_id": "child-d20f153cb1c084078f0ddca4",
+        "root_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+        "parent_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+        "depth": 1
+      },
+      "title": null,
+      "display_name": "сессия 8f0ddca4",
+      "preview": "субагент planner: читаю файлы\nвторой строкой — в дереве не показывается",
+      "status": {
+        "status": "Idle",
+        "source": "FileSummary",
+        "at_ms": 1767225512000
+      },
+      "tokens": null,
+      "context": null,
+      "meta": {
+        "cwd": "/home/u/proj1",
+        "origin_cwd": null,
+        "active_model": null,
+        "agent_name": "planner",
+        "approval_policy": null,
+        "reasoning_effort": null
+      },
+      "pinned": false,
+      "archived": false,
+      "subagent_ids": [],
+      "created_at_ms": 1767224912000,
+      "updated_at_ms": 1767225512000
+    },
+    {
+      "id": "child-e3b2582ab9c83f679fdf7195",
+      "project_id": "/home/u/proj1",
+      "identity": {
+        "kind": "Subagent",
+        "session_id": "child-e3b2582ab9c83f679fdf7195",
+        "root_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+        "parent_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+        "depth": 1
+      },
+      "title": null,
+      "display_name": "сессия 9fdf7195",
+      "preview": "субагент reviewer: читаю файлы\nвторой строкой — в дереве не показывается",
+      "status": {
+        "status": "Idle",
+        "source": "FileSummary",
+        "at_ms": 1767225511000
+      },
+      "tokens": null,
+      "context": null,
+      "meta": {
+        "cwd": "/home/u/proj1",
+        "origin_cwd": null,
+        "active_model": null,
+        "agent_name": "reviewer",
+        "approval_policy": null,
+        "reasoning_effort": null
+      },
+      "pinned": false,
+      "archived": false,
+      "subagent_ids": [],
+      "created_at_ms": 1767224911000,
+      "updated_at_ms": 1767225511000
+    },
+    {
+      "id": "child-437671c4f80993d887bd4d2c",
+      "project_id": "/home/u/proj1",
+      "identity": {
+        "kind": "Subagent",
+        "session_id": "child-437671c4f80993d887bd4d2c",
+        "root_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+        "parent_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+        "depth": 1
+      },
+      "title": null,
+      "display_name": "сессия 87bd4d2c",
+      "preview": "субагент explorer: читаю файлы\nвторой строкой — в дереве не показывается",
+      "status": {
+        "status": "Idle",
+        "source": "FileSummary",
+        "at_ms": 1767225510000
+      },
+      "tokens": null,
+      "context": null,
+      "meta": {
+        "cwd": "/home/u/proj1",
+        "origin_cwd": null,
+        "active_model": null,
+        "agent_name": "explorer",
+        "approval_policy": null,
+        "reasoning_effort": null
+      },
+      "pinned": false,
+      "archived": false,
+      "subagent_ids": [],
+      "created_at_ms": 1767224910000,
+      "updated_at_ms": 1767225510000
+    },
+    {
+      "id": "child-7e323a3706f24913885fbfc7",
+      "project_id": "/home/u/proj1",
+      "identity": {
+        "kind": "Subagent",
+        "session_id": "child-7e323a3706f24913885fbfc7",
+        "root_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+        "parent_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+        "depth": 1
+      },
+      "title": null,
+      "display_name": "сессия 885fbfc7",
+      "preview": "субагент planner: читаю файлы\nвторой строкой — в дереве не показывается",
+      "status": {
+        "status": "Idle",
+        "source": "FileSummary",
+        "at_ms": 1767225509000
+      },
+      "tokens": null,
+      "context": null,
+      "meta": {
+        "cwd": "/home/u/proj1",
+        "origin_cwd": null,
+        "active_model": null,
+        "agent_name": "planner",
+        "approval_policy": null,
+        "reasoning_effort": null
+      },
+      "pinned": false,
+      "archived": false,
+      "subagent_ids": [],
+      "created_at_ms": 1767224909000,
+      "updated_at_ms": 1767225509000
+    },
+    {
+      "id": "child-198f2426daab932f23147582",
+      "project_id": "/home/u/proj1",
+      "identity": {
+        "kind": "Subagent",
+        "session_id": "child-198f2426daab932f23147582",
+        "root_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+        "parent_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+        "depth": 1
+      },
+      "title": null,
+      "display_name": "сессия 23147582",
+      "preview": "субагент reviewer: читаю файлы\nвторой строкой — в дереве не показывается",
+      "status": {
+        "status": "Idle",
+        "source": "FileSummary",
+        "at_ms": 1767225508000
+      },
+      "tokens": null,
+      "context": null,
+      "meta": {
+        "cwd": "/home/u/proj1",
+        "origin_cwd": null,
+        "active_model": null,
+        "agent_name": "reviewer",
+        "approval_policy": null,
+        "reasoning_effort": null
+      },
+      "pinned": false,
+      "archived": false,
+      "subagent_ids": [],
+      "created_at_ms": 1767224908000,
+      "updated_at_ms": 1767225508000
+    },
+    {
+      "id": "child-191bfbf8d1ce351510214684",
+      "project_id": "/home/u/proj1",
+      "identity": {
+        "kind": "Subagent",
+        "session_id": "child-191bfbf8d1ce351510214684",
+        "root_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+        "parent_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+        "depth": 1
+      },
+      "title": null,
+      "display_name": "сессия 10214684",
+      "preview": "субагент explorer: читаю файлы\nвторой строкой — в дереве не показывается",
+      "status": {
+        "status": "Idle",
+        "source": "FileSummary",
+        "at_ms": 1767225507000
+      },
+      "tokens": null,
+      "context": null,
+      "meta": {
+        "cwd": "/home/u/proj1",
+        "origin_cwd": null,
+        "active_model": null,
+        "agent_name": "explorer",
+        "approval_policy": null,
+        "reasoning_effort": null
+      },
+      "pinned": false,
+      "archived": false,
+      "subagent_ids": [],
+      "created_at_ms": 1767224907000,
+      "updated_at_ms": 1767225507000
+    },
+    {
+      "id": "child-8197cf05b21073e75814b3fc",
+      "project_id": "/home/u/proj1",
+      "identity": {
+        "kind": "Subagent",
+        "session_id": "child-8197cf05b21073e75814b3fc",
+        "root_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+        "parent_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+        "depth": 1
+      },
+      "title": null,
+      "display_name": "сессия 5814b3fc",
+      "preview": "субагент planner: читаю файлы\nвторой строкой — в дереве не показывается",
+      "status": {
+        "status": "Idle",
+        "source": "FileSummary",
+        "at_ms": 1767225506000
+      },
+      "tokens": null,
+      "context": null,
+      "meta": {
+        "cwd": "/home/u/proj1",
+        "origin_cwd": null,
+        "active_model": null,
+        "agent_name": "planner",
+        "approval_policy": null,
+        "reasoning_effort": null
+      },
+      "pinned": false,
+      "archived": false,
+      "subagent_ids": [],
+      "created_at_ms": 1767224906000,
+      "updated_at_ms": 1767225506000
+    },
+    {
+      "id": "child-c193cff0c7ab38fb21011761",
+      "project_id": "/home/u/proj1",
+      "identity": {
+        "kind": "Subagent",
+        "session_id": "child-c193cff0c7ab38fb21011761",
+        "root_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+        "parent_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+        "depth": 1
+      },
+      "title": null,
+      "display_name": "сессия 21011761",
+      "preview": "субагент reviewer: читаю файлы\nвторой строкой — в дереве не показывается",
+      "status": {
+        "status": "Idle",
+        "source": "FileSummary",
+        "at_ms": 1767225505000
+      },
+      "tokens": null,
+      "context": null,
+      "meta": {
+        "cwd": "/home/u/proj1",
+        "origin_cwd": null,
+        "active_model": null,
+        "agent_name": "reviewer",
+        "approval_policy": null,
+        "reasoning_effort": null
+      },
+      "pinned": false,
+      "archived": false,
+      "subagent_ids": [],
+      "created_at_ms": 1767224905000,
+      "updated_at_ms": 1767225505000
+    },
+    {
+      "id": "child-fce3613caca6b9aa8847ed48",
+      "project_id": "/home/u/proj1",
+      "identity": {
+        "kind": "Subagent",
+        "session_id": "child-fce3613caca6b9aa8847ed48",
+        "root_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+        "parent_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+        "depth": 1
+      },
+      "title": null,
+      "display_name": "сессия 8847ed48",
+      "preview": "субагент explorer: читаю файлы\nвторой строкой — в дереве не показывается",
+      "status": {
+        "status": "Idle",
+        "source": "FileSummary",
+        "at_ms": 1767225504000
+      },
+      "tokens": null,
+      "context": null,
+      "meta": {
+        "cwd": "/home/u/proj1",
+        "origin_cwd": null,
+        "active_model": null,
+        "agent_name": "explorer",
+        "approval_policy": null,
+        "reasoning_effort": null
+      },
+      "pinned": false,
+      "archived": false,
+      "subagent_ids": [],
+      "created_at_ms": 1767224904000,
+      "updated_at_ms": 1767225504000
+    },
+    {
+      "id": "child-5369e79053202898a5f96e19",
+      "project_id": "/home/u/proj1",
+      "identity": {
+        "kind": "Subagent",
+        "session_id": "child-5369e79053202898a5f96e19",
+        "root_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+        "parent_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+        "depth": 1
+      },
+      "title": null,
+      "display_name": "сессия a5f96e19",
+      "preview": "субагент planner: читаю файлы\nвторой строкой — в дереве не показывается",
+      "status": {
+        "status": "Idle",
+        "source": "FileSummary",
+        "at_ms": 1767225503000
+      },
+      "tokens": null,
+      "context": null,
+      "meta": {
+        "cwd": "/home/u/proj1",
+        "origin_cwd": null,
+        "active_model": null,
+        "agent_name": "planner",
+        "approval_policy": null,
+        "reasoning_effort": null
+      },
+      "pinned": false,
+      "archived": false,
+      "subagent_ids": [],
+      "created_at_ms": 1767224903000,
+      "updated_at_ms": 1767225503000
+    },
+    {
+      "id": "child-446083c51cdaf211639a352d",
+      "project_id": "/home/u/proj1",
+      "identity": {
+        "kind": "Subagent",
+        "session_id": "child-446083c51cdaf211639a352d",
+        "root_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+        "parent_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+        "depth": 1
+      },
+      "title": null,
+      "display_name": "сессия 639a352d",
+      "preview": "субагент reviewer: читаю файлы\nвторой строкой — в дереве не показывается",
+      "status": {
+        "status": "Idle",
+        "source": "FileSummary",
+        "at_ms": 1767225502000
+      },
+      "tokens": null,
+      "context": null,
+      "meta": {
+        "cwd": "/home/u/proj1",
+        "origin_cwd": null,
+        "active_model": null,
+        "agent_name": "reviewer",
+        "approval_policy": null,
+        "reasoning_effort": null
+      },
+      "pinned": false,
+      "archived": false,
+      "subagent_ids": [],
+      "created_at_ms": 1767224902000,
+      "updated_at_ms": 1767225502000
+    },
+    {
+      "id": "child-0a1cc3e7034a2855f0f8bf36",
+      "project_id": "/home/u/proj1",
+      "identity": {
+        "kind": "Subagent",
+        "session_id": "child-0a1cc3e7034a2855f0f8bf36",
+        "root_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+        "parent_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+        "depth": 1
+      },
+      "title": null,
+      "display_name": "сессия f0f8bf36",
+      "preview": "субагент explorer: читаю файлы\nвторой строкой — в дереве не показывается",
+      "status": {
+        "status": "Idle",
+        "source": "FileSummary",
+        "at_ms": 1767225501000
+      },
+      "tokens": null,
+      "context": null,
+      "meta": {
+        "cwd": "/home/u/proj1",
+        "origin_cwd": null,
+        "active_model": null,
+        "agent_name": "explorer",
+        "approval_policy": null,
+        "reasoning_effort": null
+      },
+      "pinned": false,
+      "archived": false,
+      "subagent_ids": [],
+      "created_at_ms": 1767224901000,
+      "updated_at_ms": 1767225501000
+    },
+    {
+      "id": "child-ae2c8b9af4d5fe65feb3f4da",
+      "project_id": "/home/u/proj1",
+      "identity": {
+        "kind": "Subagent",
+        "session_id": "child-ae2c8b9af4d5fe65feb3f4da",
+        "root_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+        "parent_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+        "depth": 1
+      },
+      "title": null,
+      "display_name": "сессия feb3f4da",
+      "preview": "субагент planner: читаю файлы\nвторой строкой — в дереве не показывается",
+      "status": {
+        "status": "Idle",
+        "source": "FileSummary",
+        "at_ms": 1767225500000
+      },
+      "tokens": null,
+      "context": null,
+      "meta": {
+        "cwd": "/home/u/proj1",
+        "origin_cwd": null,
+        "active_model": null,
+        "agent_name": "planner",
+        "approval_policy": null,
+        "reasoning_effort": null
+      },
+      "pinned": false,
+      "archived": false,
+      "subagent_ids": [],
+      "created_at_ms": 1767224900000,
+      "updated_at_ms": 1767225500000
+    },
+    {
+      "id": "child-5a7efa839d71218ae7155379",
+      "project_id": "/home/u/proj1",
+      "identity": {
+        "kind": "Subagent",
+        "session_id": "child-5a7efa839d71218ae7155379",
+        "root_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+        "parent_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+        "depth": 1
+      },
+      "title": null,
+      "display_name": "сессия e7155379",
+      "preview": "субагент reviewer: читаю файлы\nвторой строкой — в дереве не показывается",
+      "status": {
+        "status": "Idle",
+        "source": "FileSummary",
+        "at_ms": 1767225499000
+      },
+      "tokens": null,
+      "context": null,
+      "meta": {
+        "cwd": "/home/u/proj1",
+        "origin_cwd": null,
+        "active_model": null,
+        "agent_name": "reviewer",
+        "approval_policy": null,
+        "reasoning_effort": null
+      },
+      "pinned": false,
+      "archived": false,
+      "subagent_ids": [],
+      "created_at_ms": 1767224899000,
+      "updated_at_ms": 1767225499000
+    },
+    {
+      "id": "child-72cac2592c0c9d7282d3c037",
+      "project_id": "/home/u/proj1",
+      "identity": {
+        "kind": "Subagent",
+        "session_id": "child-72cac2592c0c9d7282d3c037",
+        "root_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+        "parent_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+        "depth": 1
+      },
+      "title": null,
+      "display_name": "сессия 82d3c037",
+      "preview": "субагент explorer: читаю файлы\nвторой строкой — в дереве не показывается",
+      "status": {
+        "status": "Idle",
+        "source": "FileSummary",
+        "at_ms": 1767225498000
+      },
+      "tokens": null,
+      "context": null,
+      "meta": {
+        "cwd": "/home/u/proj1",
+        "origin_cwd": null,
+        "active_model": null,
+        "agent_name": "explorer",
+        "approval_policy": null,
+        "reasoning_effort": null
+      },
+      "pinned": false,
+      "archived": false,
+      "subagent_ids": [],
+      "created_at_ms": 1767224898000,
+      "updated_at_ms": 1767225498000
+    },
+    {
+      "id": "child-86c2d3e6424d626946220c75",
+      "project_id": "/home/u/proj1",
+      "identity": {
+        "kind": "Subagent",
+        "session_id": "child-86c2d3e6424d626946220c75",
+        "root_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+        "parent_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+        "depth": 1
+      },
+      "title": null,
+      "display_name": "сессия 46220c75",
+      "preview": "субагент planner: читаю файлы\nвторой строкой — в дереве не показывается",
+      "status": {
+        "status": "Idle",
+        "source": "FileSummary",
+        "at_ms": 1767225497000
+      },
+      "tokens": null,
+      "context": null,
+      "meta": {
+        "cwd": "/home/u/proj1",
+        "origin_cwd": null,
+        "active_model": null,
+        "agent_name": "planner",
+        "approval_policy": null,
+        "reasoning_effort": null
+      },
+      "pinned": false,
+      "archived": false,
+      "subagent_ids": [],
+      "created_at_ms": 1767224897000,
+      "updated_at_ms": 1767225497000
+    },
+    {
+      "id": "child-88b4ce13a8498443d1f7b001",
+      "project_id": "/home/u/proj1",
+      "identity": {
+        "kind": "Subagent",
+        "session_id": "child-88b4ce13a8498443d1f7b001",
+        "root_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+        "parent_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+        "depth": 1
+      },
+      "title": null,
+      "display_name": "сессия d1f7b001",
+      "preview": "субагент reviewer: читаю файлы\nвторой строкой — в дереве не показывается",
+      "status": {
+        "status": "Idle",
+        "source": "FileSummary",
+        "at_ms": 1767225496000
+      },
+      "tokens": null,
+      "context": null,
+      "meta": {
+        "cwd": "/home/u/proj1",
+        "origin_cwd": null,
+        "active_model": null,
+        "agent_name": "reviewer",
+        "approval_policy": null,
+        "reasoning_effort": null
+      },
+      "pinned": false,
+      "archived": false,
+      "subagent_ids": [],
+      "created_at_ms": 1767224896000,
+      "updated_at_ms": 1767225496000
+    },
+    {
+      "id": "child-b05259fd66d8e3e328950b99",
+      "project_id": "/home/u/proj1",
+      "identity": {
+        "kind": "Subagent",
+        "session_id": "child-b05259fd66d8e3e328950b99",
+        "root_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+        "parent_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+        "depth": 1
+      },
+      "title": null,
+      "display_name": "сессия 28950b99",
+      "preview": "субагент explorer: читаю файлы\nвторой строкой — в дереве не показывается",
+      "status": {
+        "status": "Idle",
+        "source": "FileSummary",
+        "at_ms": 1767225495000
+      },
+      "tokens": null,
+      "context": null,
+      "meta": {
+        "cwd": "/home/u/proj1",
+        "origin_cwd": null,
+        "active_model": null,
+        "agent_name": "explorer",
+        "approval_policy": null,
+        "reasoning_effort": null
+      },
+      "pinned": false,
+      "archived": false,
+      "subagent_ids": [],
+      "created_at_ms": 1767224895000,
+      "updated_at_ms": 1767225495000
+    },
+    {
+      "id": "child-6cf6d1e5a302b61dc7f3847f",
+      "project_id": "/home/u/proj1",
+      "identity": {
+        "kind": "Subagent",
+        "session_id": "child-6cf6d1e5a302b61dc7f3847f",
+        "root_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+        "parent_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+        "depth": 1
+      },
+      "title": null,
+      "display_name": "сессия c7f3847f",
+      "preview": "субагент planner: читаю файлы\nвторой строкой — в дереве не показывается",
+      "status": {
+        "status": "Idle",
+        "source": "FileSummary",
+        "at_ms": 1767225494000
+      },
+      "tokens": null,
+      "context": null,
+      "meta": {
+        "cwd": "/home/u/proj1",
+        "origin_cwd": null,
+        "active_model": null,
+        "agent_name": "planner",
+        "approval_policy": null,
+        "reasoning_effort": null
+      },
+      "pinned": false,
+      "archived": false,
+      "subagent_ids": [],
+      "created_at_ms": 1767224894000,
+      "updated_at_ms": 1767225494000
+    },
+    {
+      "id": "child-cda417f7221681f0d7fb011a",
+      "project_id": "/home/u/proj1",
+      "identity": {
+        "kind": "Subagent",
+        "session_id": "child-cda417f7221681f0d7fb011a",
+        "root_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+        "parent_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+        "depth": 1
+      },
+      "title": null,
+      "display_name": "сессия d7fb011a",
+      "preview": "субагент reviewer: читаю файлы\nвторой строкой — в дереве не показывается",
+      "status": {
+        "status": "Idle",
+        "source": "FileSummary",
+        "at_ms": 1767225493000
+      },
+      "tokens": null,
+      "context": null,
+      "meta": {
+        "cwd": "/home/u/proj1",
+        "origin_cwd": null,
+        "active_model": null,
+        "agent_name": "reviewer",
+        "approval_policy": null,
+        "reasoning_effort": null
+      },
+      "pinned": false,
+      "archived": false,
+      "subagent_ids": [],
+      "created_at_ms": 1767224893000,
+      "updated_at_ms": 1767225493000
+    },
+    {
+      "id": "child-e3bcccfc660d67c753d3d34e",
+      "project_id": "/home/u/proj1",
+      "identity": {
+        "kind": "Subagent",
+        "session_id": "child-e3bcccfc660d67c753d3d34e",
+        "root_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+        "parent_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+        "depth": 1
+      },
+      "title": null,
+      "display_name": "сессия 53d3d34e",
+      "preview": "субагент explorer: читаю файлы\nвторой строкой — в дереве не показывается",
+      "status": {
+        "status": "Idle",
+        "source": "FileSummary",
+        "at_ms": 1767225492000
+      },
+      "tokens": null,
+      "context": null,
+      "meta": {
+        "cwd": "/home/u/proj1",
+        "origin_cwd": null,
+        "active_model": null,
+        "agent_name": "explorer",
+        "approval_policy": null,
+        "reasoning_effort": null
+      },
+      "pinned": false,
+      "archived": false,
+      "subagent_ids": [],
+      "created_at_ms": 1767224892000,
+      "updated_at_ms": 1767225492000
+    },
+    {
+      "id": "child-f9b0d5c59f7c178452953a39",
+      "project_id": "/home/u/proj1",
+      "identity": {
+        "kind": "Subagent",
+        "session_id": "child-f9b0d5c59f7c178452953a39",
+        "root_session_id": "26c912c8-0000-4000-8000-000000000002",
+        "parent_session_id": "26c912c8-0000-4000-8000-000000000002",
+        "depth": 1
+      },
+      "title": null,
+      "display_name": "сессия 52953a39",
+      "preview": "субагент planner: читаю файлы\nвторой строкой — в дереве не показывается",
+      "status": {
+        "status": "Idle",
+        "source": "FileSummary",
+        "at_ms": 1767225431000
+      },
+      "tokens": null,
+      "context": null,
+      "meta": {
+        "cwd": "/home/u/proj1",
+        "origin_cwd": null,
+        "active_model": null,
+        "agent_name": "planner",
+        "approval_policy": null,
+        "reasoning_effort": null
+      },
+      "pinned": false,
+      "archived": false,
+      "subagent_ids": [],
+      "created_at_ms": 1767224831000,
+      "updated_at_ms": 1767225431000
+    },
+    {
+      "id": "child-482b3996d1d23864c56b681e",
+      "project_id": "/home/u/proj1",
+      "identity": {
+        "kind": "Subagent",
+        "session_id": "child-482b3996d1d23864c56b681e",
+        "root_session_id": "26c912c8-0000-4000-8000-000000000002",
+        "parent_session_id": "26c912c8-0000-4000-8000-000000000002",
+        "depth": 1
+      },
+      "title": null,
+      "display_name": "сессия c56b681e",
+      "preview": "субагент reviewer: читаю файлы\nвторой строкой — в дереве не показывается",
+      "status": {
+        "status": {
+          "Running": {
+            "active_turn": "turn-df7002"
+          }
+        },
+        "source": "Osc7501",
+        "at_ms": 1767225430000
+      },
+      "tokens": null,
+      "context": null,
+      "meta": {
+        "cwd": "/home/u/proj1",
+        "origin_cwd": null,
+        "active_model": null,
+        "agent_name": "reviewer",
+        "approval_policy": null,
+        "reasoning_effort": null
+      },
+      "pinned": false,
+      "archived": false,
+      "subagent_ids": [],
+      "created_at_ms": 1767224830000,
+      "updated_at_ms": 1767225430000
+    },
+    {
+      "id": "child-587115491ca5c42cc13cda04",
+      "project_id": "/home/u/proj1",
+      "identity": {
+        "kind": "Subagent",
+        "session_id": "child-587115491ca5c42cc13cda04",
+        "root_session_id": "26c912c8-0000-4000-8000-000000000002",
+        "parent_session_id": "26c912c8-0000-4000-8000-000000000002",
+        "depth": 1
+      },
+      "title": null,
+      "display_name": "сессия c13cda04",
+      "preview": "субагент explorer: читаю файлы\nвторой строкой — в дереве не показывается",
+      "status": {
+        "status": "Idle",
+        "source": "FileSummary",
+        "at_ms": 1767225429000
+      },
+      "tokens": null,
+      "context": null,
+      "meta": {
+        "cwd": "/home/u/proj1",
+        "origin_cwd": null,
+        "active_model": null,
+        "agent_name": "explorer",
+        "approval_policy": null,
+        "reasoning_effort": null
+      },
+      "pinned": false,
+      "archived": false,
+      "subagent_ids": [],
+      "created_at_ms": 1767224829000,
+      "updated_at_ms": 1767225429000
+    },
+    {
+      "id": "child-4c3ff07513316e8a69ac3620",
+      "project_id": "/home/u/proj1",
+      "identity": {
+        "kind": "Subagent",
+        "session_id": "child-4c3ff07513316e8a69ac3620",
+        "root_session_id": "26c912c8-0000-4000-8000-000000000002",
+        "parent_session_id": "26c912c8-0000-4000-8000-000000000002",
+        "depth": 1
+      },
+      "title": null,
+      "display_name": "сессия 69ac3620",
+      "preview": "субагент planner: читаю файлы\nвторой строкой — в дереве не показывается",
+      "status": {
+        "status": "Idle",
+        "source": "FileSummary",
+        "at_ms": 1767225428000
+      },
+      "tokens": null,
+      "context": null,
+      "meta": {
+        "cwd": "/home/u/proj1",
+        "origin_cwd": null,
+        "active_model": null,
+        "agent_name": "planner",
+        "approval_policy": null,
+        "reasoning_effort": null
+      },
+      "pinned": false,
+      "archived": false,
+      "subagent_ids": [],
+      "created_at_ms": 1767224828000,
+      "updated_at_ms": 1767225428000
+    },
+    {
+      "id": "child-14305f5e42bbcc981574b361",
+      "project_id": "/home/u/proj1",
+      "identity": {
+        "kind": "Subagent",
+        "session_id": "child-14305f5e42bbcc981574b361",
+        "root_session_id": "26c912c8-0000-4000-8000-000000000002",
+        "parent_session_id": "26c912c8-0000-4000-8000-000000000002",
+        "depth": 1
+      },
+      "title": null,
+      "display_name": "сессия 1574b361",
+      "preview": "субагент reviewer: читаю файлы\nвторой строкой — в дереве не показывается",
+      "status": {
+        "status": "Idle",
+        "source": "FileSummary",
+        "at_ms": 1767225427000
+      },
+      "tokens": null,
+      "context": null,
+      "meta": {
+        "cwd": "/home/u/proj1",
+        "origin_cwd": null,
+        "active_model": null,
+        "agent_name": "reviewer",
+        "approval_policy": null,
+        "reasoning_effort": null
+      },
+      "pinned": false,
+      "archived": false,
+      "subagent_ids": [],
+      "created_at_ms": 1767224827000,
+      "updated_at_ms": 1767225427000
+    },
+    {
+      "id": "child-ad3fdabfdaa1109630ce9304",
+      "project_id": "/home/u/proj1",
+      "identity": {
+        "kind": "Subagent",
+        "session_id": "child-ad3fdabfdaa1109630ce9304",
+        "root_session_id": "26c912c8-0000-4000-8000-000000000002",
+        "parent_session_id": "26c912c8-0000-4000-8000-000000000002",
+        "depth": 1
+      },
+      "title": null,
+      "display_name": "сессия 30ce9304",
+      "preview": "субагент explorer: читаю файлы\nвторой строкой — в дереве не показывается",
+      "status": {
+        "status": "Idle",
+        "source": "FileSummary",
+        "at_ms": 1767225426000
+      },
+      "tokens": null,
+      "context": null,
+      "meta": {
+        "cwd": "/home/u/proj1",
+        "origin_cwd": null,
+        "active_model": null,
+        "agent_name": "explorer",
+        "approval_policy": null,
+        "reasoning_effort": null
+      },
+      "pinned": false,
+      "archived": false,
+      "subagent_ids": [],
+      "created_at_ms": 1767224826000,
+      "updated_at_ms": 1767225426000
+    },
+    {
+      "id": "child-a69a478fb3c87fd965f014e3",
+      "project_id": "/home/u/proj1",
+      "identity": {
+        "kind": "Subagent",
+        "session_id": "child-a69a478fb3c87fd965f014e3",
+        "root_session_id": "26c912c8-0000-4000-8000-000000000002",
+        "parent_session_id": "26c912c8-0000-4000-8000-000000000002",
+        "depth": 1
+      },
+      "title": null,
+      "display_name": "сессия 65f014e3",
+      "preview": "субагент planner: читаю файлы\nвторой строкой — в дереве не показывается",
+      "status": {
+        "status": "Idle",
+        "source": "FileSummary",
+        "at_ms": 1767225425000
+      },
+      "tokens": null,
+      "context": null,
+      "meta": {
+        "cwd": "/home/u/proj1",
+        "origin_cwd": null,
+        "active_model": null,
+        "agent_name": "planner",
+        "approval_policy": null,
+        "reasoning_effort": null
+      },
+      "pinned": false,
+      "archived": false,
+      "subagent_ids": [],
+      "created_at_ms": 1767224825000,
+      "updated_at_ms": 1767225425000
+    },
+    {
+      "id": "child-0bb9278f9b9c4d2065d2e5ef",
+      "project_id": "/home/u/proj1",
+      "identity": {
+        "kind": "Subagent",
+        "session_id": "child-0bb9278f9b9c4d2065d2e5ef",
+        "root_session_id": "26c912c8-0000-4000-8000-000000000002",
+        "parent_session_id": "26c912c8-0000-4000-8000-000000000002",
+        "depth": 1
+      },
+      "title": null,
+      "display_name": "сессия 65d2e5ef",
+      "preview": "субагент reviewer: читаю файлы\nвторой строкой — в дереве не показывается",
+      "status": {
+        "status": "Idle",
+        "source": "FileSummary",
+        "at_ms": 1767225424000
+      },
+      "tokens": null,
+      "context": null,
+      "meta": {
+        "cwd": "/home/u/proj1",
+        "origin_cwd": null,
+        "active_model": null,
+        "agent_name": "reviewer",
+        "approval_policy": null,
+        "reasoning_effort": null
+      },
+      "pinned": false,
+      "archived": false,
+      "subagent_ids": [],
+      "created_at_ms": 1767224824000,
+      "updated_at_ms": 1767225424000
+    },
+    {
+      "id": "child-44e80352e185e3cbaaf0a684",
+      "project_id": "/home/u/proj1",
+      "identity": {
+        "kind": "Subagent",
+        "session_id": "child-44e80352e185e3cbaaf0a684",
+        "root_session_id": "26c912c8-0000-4000-8000-000000000002",
+        "parent_session_id": "26c912c8-0000-4000-8000-000000000002",
+        "depth": 1
+      },
+      "title": null,
+      "display_name": "сессия aaf0a684",
+      "preview": "субагент explorer: читаю файлы\nвторой строкой — в дереве не показывается",
+      "status": {
+        "status": "Idle",
+        "source": "FileSummary",
+        "at_ms": 1767225423000
+      },
+      "tokens": null,
+      "context": null,
+      "meta": {
+        "cwd": "/home/u/proj1",
+        "origin_cwd": null,
+        "active_model": null,
+        "agent_name": "explorer",
+        "approval_policy": null,
+        "reasoning_effort": null
+      },
+      "pinned": false,
+      "archived": false,
+      "subagent_ids": [],
+      "created_at_ms": 1767224823000,
+      "updated_at_ms": 1767225423000
+    },
+    {
+      "id": "child-53a7ffb2873821edb8e01795",
+      "project_id": "/home/u/proj1",
+      "identity": {
+        "kind": "Subagent",
+        "session_id": "child-53a7ffb2873821edb8e01795",
+        "root_session_id": "26c912c8-0000-4000-8000-000000000002",
+        "parent_session_id": "26c912c8-0000-4000-8000-000000000002",
+        "depth": 1
+      },
+      "title": null,
+      "display_name": "сессия b8e01795",
+      "preview": "субагент planner: читаю файлы\nвторой строкой — в дереве не показывается",
+      "status": {
+        "status": "Idle",
+        "source": "FileSummary",
+        "at_ms": 1767225422000
+      },
+      "tokens": null,
+      "context": null,
+      "meta": {
+        "cwd": "/home/u/proj1",
+        "origin_cwd": null,
+        "active_model": null,
+        "agent_name": "planner",
+        "approval_policy": null,
+        "reasoning_effort": null
+      },
+      "pinned": false,
+      "archived": false,
+      "subagent_ids": [],
+      "created_at_ms": 1767224822000,
+      "updated_at_ms": 1767225422000
+    },
+    {
+      "id": "child-4714a715d5f49c7391895663",
+      "project_id": "/home/u/proj1",
+      "identity": {
+        "kind": "Subagent",
+        "session_id": "child-4714a715d5f49c7391895663",
+        "root_session_id": "26c912c8-0000-4000-8000-000000000002",
+        "parent_session_id": "26c912c8-0000-4000-8000-000000000002",
+        "depth": 1
+      },
+      "title": null,
+      "display_name": "сессия 91895663",
+      "preview": "субагент reviewer: читаю файлы\nвторой строкой — в дереве не показывается",
+      "status": {
+        "status": "Idle",
+        "source": "FileSummary",
+        "at_ms": 1767225421000
+      },
+      "tokens": null,
+      "context": null,
+      "meta": {
+        "cwd": "/home/u/proj1",
+        "origin_cwd": null,
+        "active_model": null,
+        "agent_name": "reviewer",
+        "approval_policy": null,
+        "reasoning_effort": null
+      },
+      "pinned": false,
+      "archived": false,
+      "subagent_ids": [],
+      "created_at_ms": 1767224821000,
+      "updated_at_ms": 1767225421000
+    },
+    {
+      "id": "child-87d42f5827d3722f769ff42c",
+      "project_id": "/home/u/proj1",
+      "identity": {
+        "kind": "Subagent",
+        "session_id": "child-87d42f5827d3722f769ff42c",
+        "root_session_id": "26c912c8-0000-4000-8000-000000000002",
+        "parent_session_id": "26c912c8-0000-4000-8000-000000000002",
+        "depth": 1
+      },
+      "title": null,
+      "display_name": "сессия 769ff42c",
+      "preview": "субагент explorer: читаю файлы\nвторой строкой — в дереве не показывается",
+      "status": {
+        "status": "Idle",
+        "source": "FileSummary",
+        "at_ms": 1767225420000
+      },
+      "tokens": null,
+      "context": null,
+      "meta": {
+        "cwd": "/home/u/proj1",
+        "origin_cwd": null,
+        "active_model": null,
+        "agent_name": "explorer",
+        "approval_policy": null,
+        "reasoning_effort": null
+      },
+      "pinned": false,
+      "archived": false,
+      "subagent_ids": [],
+      "created_at_ms": 1767224820000,
+      "updated_at_ms": 1767225420000
+    },
+    {
+      "id": "child-6d77ff215952c93c9555a920",
+      "project_id": "/home/u/proj1",
+      "identity": {
+        "kind": "Subagent",
+        "session_id": "child-6d77ff215952c93c9555a920",
+        "root_session_id": "26c912c8-0000-4000-8000-000000000002",
+        "parent_session_id": "26c912c8-0000-4000-8000-000000000002",
+        "depth": 1
+      },
+      "title": null,
+      "display_name": "сессия 9555a920",
+      "preview": "субагент planner: читаю файлы\nвторой строкой — в дереве не показывается",
+      "status": {
+        "status": "Idle",
+        "source": "FileSummary",
+        "at_ms": 1767225419000
+      },
+      "tokens": null,
+      "context": null,
+      "meta": {
+        "cwd": "/home/u/proj1",
+        "origin_cwd": null,
+        "active_model": null,
+        "agent_name": "planner",
+        "approval_policy": null,
+        "reasoning_effort": null
+      },
+      "pinned": false,
+      "archived": false,
+      "subagent_ids": [],
+      "created_at_ms": 1767224819000,
+      "updated_at_ms": 1767225419000
+    },
+    {
+      "id": "child-845f381a92c6ea6883a14999",
+      "project_id": "/home/u/proj1",
+      "identity": {
+        "kind": "Subagent",
+        "session_id": "child-845f381a92c6ea6883a14999",
+        "root_session_id": "26c912c8-0000-4000-8000-000000000002",
+        "parent_session_id": "26c912c8-0000-4000-8000-000000000002",
+        "depth": 1
+      },
+      "title": null,
+      "display_name": "сессия 83a14999",
+      "preview": "субагент reviewer: читаю файлы\nвторой строкой — в дереве не показывается",
+      "status": {
+        "status": "Idle",
+        "source": "FileSummary",
+        "at_ms": 1767225418000
+      },
+      "tokens": null,
+      "context": null,
+      "meta": {
+        "cwd": "/home/u/proj1",
+        "origin_cwd": null,
+        "active_model": null,
+        "agent_name": "reviewer",
+        "approval_policy": null,
+        "reasoning_effort": null
+      },
+      "pinned": false,
+      "archived": false,
+      "subagent_ids": [],
+      "created_at_ms": 1767224818000,
+      "updated_at_ms": 1767225418000
+    },
+    {
+      "id": "child-29d43ca6e81d62c98d983181",
+      "project_id": "/home/u/proj1",
+      "identity": {
+        "kind": "Subagent",
+        "session_id": "child-29d43ca6e81d62c98d983181",
+        "root_session_id": "26c912c8-0000-4000-8000-000000000002",
+        "parent_session_id": "26c912c8-0000-4000-8000-000000000002",
+        "depth": 1
+      },
+      "title": null,
+      "display_name": "сессия 8d983181",
+      "preview": "субагент explorer: читаю файлы\nвторой строкой — в дереве не показывается",
+      "status": {
+        "status": "Idle",
+        "source": "FileSummary",
+        "at_ms": 1767225417000
+      },
+      "tokens": null,
+      "context": null,
+      "meta": {
+        "cwd": "/home/u/proj1",
+        "origin_cwd": null,
+        "active_model": null,
+        "agent_name": "explorer",
+        "approval_policy": null,
+        "reasoning_effort": null
+      },
+      "pinned": false,
+      "archived": false,
+      "subagent_ids": [],
+      "created_at_ms": 1767224817000,
+      "updated_at_ms": 1767225417000
+    },
+    {
+      "id": "child-afbacd57ca5d6e136ce2ac19",
+      "project_id": "/home/u/proj1",
+      "identity": {
+        "kind": "Subagent",
+        "session_id": "child-afbacd57ca5d6e136ce2ac19",
+        "root_session_id": "26c912c8-0000-4000-8000-000000000002",
+        "parent_session_id": "26c912c8-0000-4000-8000-000000000002",
+        "depth": 1
+      },
+      "title": null,
+      "display_name": "сессия 6ce2ac19",
+      "preview": "субагент planner: читаю файлы\nвторой строкой — в дереве не показывается",
+      "status": {
+        "status": "Idle",
+        "source": "FileSummary",
+        "at_ms": 1767225416000
+      },
+      "tokens": null,
+      "context": null,
+      "meta": {
+        "cwd": "/home/u/proj1",
+        "origin_cwd": null,
+        "active_model": null,
+        "agent_name": "planner",
+        "approval_policy": null,
+        "reasoning_effort": null
+      },
+      "pinned": false,
+      "archived": false,
+      "subagent_ids": [],
+      "created_at_ms": 1767224816000,
+      "updated_at_ms": 1767225416000
+    },
+    {
+      "id": "child-37abd55df056632a1f62376f",
+      "project_id": "/home/u/proj1",
+      "identity": {
+        "kind": "Subagent",
+        "session_id": "child-37abd55df056632a1f62376f",
+        "root_session_id": "26c912c8-0000-4000-8000-000000000002",
+        "parent_session_id": "26c912c8-0000-4000-8000-000000000002",
+        "depth": 1
+      },
+      "title": null,
+      "display_name": "сессия 1f62376f",
+      "preview": "субагент reviewer: читаю файлы\nвторой строкой — в дереве не показывается",
+      "status": {
+        "status": "Idle",
+        "source": "FileSummary",
+        "at_ms": 1767225415000
+      },
+      "tokens": null,
+      "context": null,
+      "meta": {
+        "cwd": "/home/u/proj1",
+        "origin_cwd": null,
+        "active_model": null,
+        "agent_name": "reviewer",
+        "approval_policy": null,
+        "reasoning_effort": null
+      },
+      "pinned": false,
+      "archived": false,
+      "subagent_ids": [],
+      "created_at_ms": 1767224815000,
+      "updated_at_ms": 1767225415000
+    },
+    {
+      "id": "child-a8511015680d05dfcfde21b0",
+      "project_id": "/home/u/proj1",
+      "identity": {
+        "kind": "Subagent",
+        "session_id": "child-a8511015680d05dfcfde21b0",
+        "root_session_id": "26c912c8-0000-4000-8000-000000000002",
+        "parent_session_id": "26c912c8-0000-4000-8000-000000000002",
+        "depth": 1
+      },
+      "title": null,
+      "display_name": "сессия cfde21b0",
+      "preview": "субагент explorer: читаю файлы\nвторой строкой — в дереве не показывается",
+      "status": {
+        "status": "Idle",
+        "source": "FileSummary",
+        "at_ms": 1767225414000
+      },
+      "tokens": null,
+      "context": null,
+      "meta": {
+        "cwd": "/home/u/proj1",
+        "origin_cwd": null,
+        "active_model": null,
+        "agent_name": "explorer",
+        "approval_policy": null,
+        "reasoning_effort": null
+      },
+      "pinned": false,
+      "archived": false,
+      "subagent_ids": [],
+      "created_at_ms": 1767224814000,
+      "updated_at_ms": 1767225414000
+    },
+    {
+      "id": "child-c672aa1dc1fb8348d8837032",
+      "project_id": "/home/u/proj1",
+      "identity": {
+        "kind": "Subagent",
+        "session_id": "child-c672aa1dc1fb8348d8837032",
+        "root_session_id": "26c912c8-0000-4000-8000-000000000002",
+        "parent_session_id": "26c912c8-0000-4000-8000-000000000002",
+        "depth": 1
+      },
+      "title": null,
+      "display_name": "сессия d8837032",
+      "preview": "субагент planner: читаю файлы\nвторой строкой — в дереве не показывается",
+      "status": {
+        "status": "Idle",
+        "source": "FileSummary",
+        "at_ms": 1767225413000
+      },
+      "tokens": null,
+      "context": null,
+      "meta": {
+        "cwd": "/home/u/proj1",
+        "origin_cwd": null,
+        "active_model": null,
+        "agent_name": "planner",
+        "approval_policy": null,
+        "reasoning_effort": null
+      },
+      "pinned": false,
+      "archived": false,
+      "subagent_ids": [],
+      "created_at_ms": 1767224813000,
+      "updated_at_ms": 1767225413000
+    },
+    {
+      "id": "child-5e503eb5766a98b3506f5a69",
+      "project_id": "/home/u/proj1",
+      "identity": {
+        "kind": "Subagent",
+        "session_id": "child-5e503eb5766a98b3506f5a69",
+        "root_session_id": "26c912c8-0000-4000-8000-000000000002",
+        "parent_session_id": "26c912c8-0000-4000-8000-000000000002",
+        "depth": 1
+      },
+      "title": null,
+      "display_name": "сессия 506f5a69",
+      "preview": "субагент reviewer: читаю файлы\nвторой строкой — в дереве не показывается",
+      "status": {
+        "status": "Idle",
+        "source": "FileSummary",
+        "at_ms": 1767225412000
+      },
+      "tokens": null,
+      "context": null,
+      "meta": {
+        "cwd": "/home/u/proj1",
+        "origin_cwd": null,
+        "active_model": null,
+        "agent_name": "reviewer",
+        "approval_policy": null,
+        "reasoning_effort": null
+      },
+      "pinned": false,
+      "archived": false,
+      "subagent_ids": [],
+      "created_at_ms": 1767224812000,
+      "updated_at_ms": 1767225412000
+    },
+    {
+      "id": "child-312787354061cf3b7e8715fb",
+      "project_id": "/home/u/proj1",
+      "identity": {
+        "kind": "Subagent",
+        "session_id": "child-312787354061cf3b7e8715fb",
+        "root_session_id": "088e4674-0000-4000-8000-000000000003",
+        "parent_session_id": "088e4674-0000-4000-8000-000000000003",
+        "depth": 1
+      },
+      "title": null,
+      "display_name": "сессия 7e8715fb",
+      "preview": "субагент explorer: читаю файлы\nвторой строкой — в дереве не показывается",
+      "status": {
+        "status": "Idle",
+        "source": "FileSummary",
+        "at_ms": 1767225351000
+      },
+      "tokens": null,
+      "context": null,
+      "meta": {
+        "cwd": "/home/u/proj1",
+        "origin_cwd": null,
+        "active_model": null,
+        "agent_name": "explorer",
+        "approval_policy": null,
+        "reasoning_effort": null
+      },
+      "pinned": false,
+      "archived": false,
+      "subagent_ids": [],
+      "created_at_ms": 1767224751000,
+      "updated_at_ms": 1767225351000
+    },
+    {
+      "id": "child-930e9b6c00ccd441c992a2f9",
+      "project_id": "/home/u/proj1",
+      "identity": {
+        "kind": "Subagent",
+        "session_id": "child-930e9b6c00ccd441c992a2f9",
+        "root_session_id": "088e4674-0000-4000-8000-000000000003",
+        "parent_session_id": "088e4674-0000-4000-8000-000000000003",
+        "depth": 1
+      },
+      "title": null,
+      "display_name": "сессия c992a2f9",
+      "preview": "субагент planner: читаю файлы\nвторой строкой — в дереве не показывается",
+      "status": {
+        "status": {
+          "Running": {
+            "active_turn": "turn-148e3b"
+          }
+        },
+        "source": "Osc7501",
+        "at_ms": 1767225350000
+      },
+      "tokens": null,
+      "context": null,
+      "meta": {
+        "cwd": "/home/u/proj1",
+        "origin_cwd": null,
+        "active_model": null,
+        "agent_name": "planner",
+        "approval_policy": null,
+        "reasoning_effort": null
+      },
+      "pinned": false,
+      "archived": false,
+      "subagent_ids": [],
+      "created_at_ms": 1767224750000,
+      "updated_at_ms": 1767225350000
+    },
+    {
+      "id": "child-8d902250cb4df8a0e1c5ce09",
+      "project_id": "/home/u/proj1",
+      "identity": {
+        "kind": "Subagent",
+        "session_id": "child-8d902250cb4df8a0e1c5ce09",
+        "root_session_id": "088e4674-0000-4000-8000-000000000003",
+        "parent_session_id": "088e4674-0000-4000-8000-000000000003",
+        "depth": 1
+      },
+      "title": null,
+      "display_name": "сессия e1c5ce09",
+      "preview": "субагент reviewer: читаю файлы\nвторой строкой — в дереве не показывается",
+      "status": {
+        "status": "Idle",
+        "source": "FileSummary",
+        "at_ms": 1767225349000
+      },
+      "tokens": null,
+      "context": null,
+      "meta": {
+        "cwd": "/home/u/proj1",
+        "origin_cwd": null,
+        "active_model": null,
+        "agent_name": "reviewer",
+        "approval_policy": null,
+        "reasoning_effort": null
+      },
+      "pinned": false,
+      "archived": false,
+      "subagent_ids": [],
+      "created_at_ms": 1767224749000,
+      "updated_at_ms": 1767225349000
+    },
+    {
+      "id": "child-fc2eb0d27812ccd988d7f99c",
+      "project_id": "/home/u/proj1",
+      "identity": {
+        "kind": "Subagent",
+        "session_id": "child-fc2eb0d27812ccd988d7f99c",
+        "root_session_id": "088e4674-0000-4000-8000-000000000003",
+        "parent_session_id": "088e4674-0000-4000-8000-000000000003",
+        "depth": 1
+      },
+      "title": null,
+      "display_name": "сессия 88d7f99c",
+      "preview": "субагент explorer: читаю файлы\nвторой строкой — в дереве не показывается",
+      "status": {
+        "status": "Idle",
+        "source": "FileSummary",
+        "at_ms": 1767225348000
+      },
+      "tokens": null,
+      "context": null,
+      "meta": {
+        "cwd": "/home/u/proj1",
+        "origin_cwd": null,
+        "active_model": null,
+        "agent_name": "explorer",
+        "approval_policy": null,
+        "reasoning_effort": null
+      },
+      "pinned": false,
+      "archived": false,
+      "subagent_ids": [],
+      "created_at_ms": 1767224748000,
+      "updated_at_ms": 1767225348000
+    },
+    {
+      "id": "child-b40ad43f93bc5f4a189a9d6a",
+      "project_id": "/home/u/proj1",
+      "identity": {
+        "kind": "Subagent",
+        "session_id": "child-b40ad43f93bc5f4a189a9d6a",
+        "root_session_id": "088e4674-0000-4000-8000-000000000003",
+        "parent_session_id": "088e4674-0000-4000-8000-000000000003",
+        "depth": 1
+      },
+      "title": null,
+      "display_name": "сессия 189a9d6a",
+      "preview": "субагент planner: читаю файлы\nвторой строкой — в дереве не показывается",
+      "status": {
+        "status": "Idle",
+        "source": "FileSummary",
+        "at_ms": 1767225347000
+      },
+      "tokens": null,
+      "context": null,
+      "meta": {
+        "cwd": "/home/u/proj1",
+        "origin_cwd": null,
+        "active_model": null,
+        "agent_name": "planner",
+        "approval_policy": null,
+        "reasoning_effort": null
+      },
+      "pinned": false,
+      "archived": false,
+      "subagent_ids": [],
+      "created_at_ms": 1767224747000,
+      "updated_at_ms": 1767225347000
+    },
+    {
+      "id": "child-79d2e51cd881a5cd4756a123",
+      "project_id": "/home/u/proj1",
+      "identity": {
+        "kind": "Subagent",
+        "session_id": "child-79d2e51cd881a5cd4756a123",
+        "root_session_id": "088e4674-0000-4000-8000-000000000003",
+        "parent_session_id": "088e4674-0000-4000-8000-000000000003",
+        "depth": 1
+      },
+      "title": null,
+      "display_name": "сессия 4756a123",
+      "preview": "субагент reviewer: читаю файлы\nвторой строкой — в дереве не показывается",
+      "status": {
+        "status": "Idle",
+        "source": "FileSummary",
+        "at_ms": 1767225346000
+      },
+      "tokens": null,
+      "context": null,
+      "meta": {
+        "cwd": "/home/u/proj1",
+        "origin_cwd": null,
+        "active_model": null,
+        "agent_name": "reviewer",
+        "approval_policy": null,
+        "reasoning_effort": null
+      },
+      "pinned": false,
+      "archived": false,
+      "subagent_ids": [],
+      "created_at_ms": 1767224746000,
+      "updated_at_ms": 1767225346000
+    },
+    {
+      "id": "child-aeb0c7c15ffe9e5520301655",
+      "project_id": "/home/u/proj1",
+      "identity": {
+        "kind": "Subagent",
+        "session_id": "child-aeb0c7c15ffe9e5520301655",
+        "root_session_id": "088e4674-0000-4000-8000-000000000003",
+        "parent_session_id": "088e4674-0000-4000-8000-000000000003",
+        "depth": 1
+      },
+      "title": null,
+      "display_name": "сессия 20301655",
+      "preview": "субагент explorer: читаю файлы\nвторой строкой — в дереве не показывается",
+      "status": {
+        "status": "Idle",
+        "source": "FileSummary",
+        "at_ms": 1767225345000
+      },
+      "tokens": null,
+      "context": null,
+      "meta": {
+        "cwd": "/home/u/proj1",
+        "origin_cwd": null,
+        "active_model": null,
+        "agent_name": "explorer",
+        "approval_policy": null,
+        "reasoning_effort": null
+      },
+      "pinned": false,
+      "archived": false,
+      "subagent_ids": [],
+      "created_at_ms": 1767224745000,
+      "updated_at_ms": 1767225345000
+    },
+    {
+      "id": "child-24aee827b395353ae55176e3",
+      "project_id": "/home/u/proj1",
+      "identity": {
+        "kind": "Subagent",
+        "session_id": "child-24aee827b395353ae55176e3",
+        "root_session_id": "088e4674-0000-4000-8000-000000000003",
+        "parent_session_id": "088e4674-0000-4000-8000-000000000003",
+        "depth": 1
+      },
+      "title": null,
+      "display_name": "сессия e55176e3",
+      "preview": "субагент planner: читаю файлы\nвторой строкой — в дереве не показывается",
+      "status": {
+        "status": "Idle",
+        "source": "FileSummary",
+        "at_ms": 1767225344000
+      },
+      "tokens": null,
+      "context": null,
+      "meta": {
+        "cwd": "/home/u/proj1",
+        "origin_cwd": null,
+        "active_model": null,
+        "agent_name": "planner",
+        "approval_policy": null,
+        "reasoning_effort": null
+      },
+      "pinned": false,
+      "archived": false,
+      "subagent_ids": [],
+      "created_at_ms": 1767224744000,
+      "updated_at_ms": 1767225344000
+    },
+    {
+      "id": "child-7e0e41554e0f248c84be9ad9",
+      "project_id": "/home/u/proj1",
+      "identity": {
+        "kind": "Subagent",
+        "session_id": "child-7e0e41554e0f248c84be9ad9",
+        "root_session_id": "088e4674-0000-4000-8000-000000000003",
+        "parent_session_id": "088e4674-0000-4000-8000-000000000003",
+        "depth": 1
+      },
+      "title": null,
+      "display_name": "сессия 84be9ad9",
+      "preview": "субагент reviewer: читаю файлы\nвторой строкой — в дереве не показывается",
+      "status": {
+        "status": "Idle",
+        "source": "FileSummary",
+        "at_ms": 1767225343000
+      },
+      "tokens": null,
+      "context": null,
+      "meta": {
+        "cwd": "/home/u/proj1",
+        "origin_cwd": null,
+        "active_model": null,
+        "agent_name": "reviewer",
+        "approval_policy": null,
+        "reasoning_effort": null
+      },
+      "pinned": false,
+      "archived": false,
+      "subagent_ids": [],
+      "created_at_ms": 1767224743000,
+      "updated_at_ms": 1767225343000
+    },
+    {
+      "id": "child-8195b2cecb191f0bb4b7d2b1",
+      "project_id": "/home/u/proj1",
+      "identity": {
+        "kind": "Subagent",
+        "session_id": "child-8195b2cecb191f0bb4b7d2b1",
+        "root_session_id": "088e4674-0000-4000-8000-000000000003",
+        "parent_session_id": "088e4674-0000-4000-8000-000000000003",
+        "depth": 1
+      },
+      "title": null,
+      "display_name": "сессия b4b7d2b1",
+      "preview": "субагент explorer: читаю файлы\nвторой строкой — в дереве не показывается",
+      "status": {
+        "status": "Idle",
+        "source": "FileSummary",
+        "at_ms": 1767225342000
+      },
+      "tokens": null,
+      "context": null,
+      "meta": {
+        "cwd": "/home/u/proj1",
+        "origin_cwd": null,
+        "active_model": null,
+        "agent_name": "explorer",
+        "approval_policy": null,
+        "reasoning_effort": null
+      },
+      "pinned": false,
+      "archived": false,
+      "subagent_ids": [],
+      "created_at_ms": 1767224742000,
+      "updated_at_ms": 1767225342000
+    },
+    {
+      "id": "child-e9c3550b42479d44882999f4",
+      "project_id": "/home/u/proj1",
+      "identity": {
+        "kind": "Subagent",
+        "session_id": "child-e9c3550b42479d44882999f4",
+        "root_session_id": "088e4674-0000-4000-8000-000000000003",
+        "parent_session_id": "088e4674-0000-4000-8000-000000000003",
+        "depth": 1
+      },
+      "title": null,
+      "display_name": "сессия 882999f4",
+      "preview": "субагент planner: читаю файлы\nвторой строкой — в дереве не показывается",
+      "status": {
+        "status": "Idle",
+        "source": "FileSummary",
+        "at_ms": 1767225341000
+      },
+      "tokens": null,
+      "context": null,
+      "meta": {
+        "cwd": "/home/u/proj1",
+        "origin_cwd": null,
+        "active_model": null,
+        "agent_name": "planner",
+        "approval_policy": null,
+        "reasoning_effort": null
+      },
+      "pinned": false,
+      "archived": false,
+      "subagent_ids": [],
+      "created_at_ms": 1767224741000,
+      "updated_at_ms": 1767225341000
+    },
+    {
+      "id": "child-868f680379bc262d4b6f1582",
+      "project_id": "/home/u/proj1",
+      "identity": {
+        "kind": "Subagent",
+        "session_id": "child-868f680379bc262d4b6f1582",
+        "root_session_id": "088e4674-0000-4000-8000-000000000003",
+        "parent_session_id": "088e4674-0000-4000-8000-000000000003",
+        "depth": 1
+      },
+      "title": null,
+      "display_name": "сессия 4b6f1582",
+      "preview": "субагент reviewer: читаю файлы\nвторой строкой — в дереве не показывается",
+      "status": {
+        "status": "Idle",
+        "source": "FileSummary",
+        "at_ms": 1767225340000
+      },
+      "tokens": null,
+      "context": null,
+      "meta": {
+        "cwd": "/home/u/proj1",
+        "origin_cwd": null,
+        "active_model": null,
+        "agent_name": "reviewer",
+        "approval_policy": null,
+        "reasoning_effort": null
+      },
+      "pinned": false,
+      "archived": false,
+      "subagent_ids": [],
+      "created_at_ms": 1767224740000,
+      "updated_at_ms": 1767225340000
+    },
+    {
+      "id": "child-ea2588535da4e3eed9eed6ed",
+      "project_id": "/home/u/proj1",
+      "identity": {
+        "kind": "Subagent",
+        "session_id": "child-ea2588535da4e3eed9eed6ed",
+        "root_session_id": "9c2ed2e8-0000-4000-8000-000000000004",
+        "parent_session_id": "9c2ed2e8-0000-4000-8000-000000000004",
+        "depth": 1
+      },
+      "title": null,
+      "display_name": "сессия d9eed6ed",
+      "preview": "субагент explorer: читаю файлы\nвторой строкой — в дереве не показывается",
+      "status": {
+        "status": "Idle",
+        "source": "FileSummary",
+        "at_ms": 1767225279000
+      },
+      "tokens": null,
+      "context": null,
+      "meta": {
+        "cwd": "/home/u/proj1",
+        "origin_cwd": null,
+        "active_model": null,
+        "agent_name": "explorer",
+        "approval_policy": null,
+        "reasoning_effort": null
+      },
+      "pinned": false,
+      "archived": false,
+      "subagent_ids": [],
+      "created_at_ms": 1767224679000,
+      "updated_at_ms": 1767225279000
+    },
+    {
+      "id": "child-bd04dd378fafc32b227648ae",
+      "project_id": "/home/u/proj1",
+      "identity": {
+        "kind": "Subagent",
+        "session_id": "child-bd04dd378fafc32b227648ae",
+        "root_session_id": "9c2ed2e8-0000-4000-8000-000000000004",
+        "parent_session_id": "9c2ed2e8-0000-4000-8000-000000000004",
+        "depth": 1
+      },
+      "title": null,
+      "display_name": "сессия 227648ae",
+      "preview": "субагент planner: читаю файлы\nвторой строкой — в дереве не показывается",
+      "status": {
+        "status": "Idle",
+        "source": "FileSummary",
+        "at_ms": 1767225278000
+      },
+      "tokens": null,
+      "context": null,
+      "meta": {
+        "cwd": "/home/u/proj1",
+        "origin_cwd": null,
+        "active_model": null,
+        "agent_name": "planner",
+        "approval_policy": null,
+        "reasoning_effort": null
+      },
+      "pinned": false,
+      "archived": false,
+      "subagent_ids": [],
+      "created_at_ms": 1767224678000,
+      "updated_at_ms": 1767225278000
+    },
+    {
+      "id": "child-c18c5b71d68137db4fd833af",
+      "project_id": "/home/u/proj1",
+      "identity": {
+        "kind": "Subagent",
+        "session_id": "child-c18c5b71d68137db4fd833af",
+        "root_session_id": "9c2ed2e8-0000-4000-8000-000000000004",
+        "parent_session_id": "9c2ed2e8-0000-4000-8000-000000000004",
+        "depth": 1
+      },
+      "title": null,
+      "display_name": "сессия 4fd833af",
+      "preview": "субагент reviewer: читаю файлы\nвторой строкой — в дереве не показывается",
+      "status": {
+        "status": "Idle",
+        "source": "FileSummary",
+        "at_ms": 1767225277000
+      },
+      "tokens": null,
+      "context": null,
+      "meta": {
+        "cwd": "/home/u/proj1",
+        "origin_cwd": null,
+        "active_model": null,
+        "agent_name": "reviewer",
+        "approval_policy": null,
+        "reasoning_effort": null
+      },
+      "pinned": false,
+      "archived": false,
+      "subagent_ids": [],
+      "created_at_ms": 1767224677000,
+      "updated_at_ms": 1767225277000
+    },
+    {
+      "id": "child-a10970f5ef1777e305f90503",
+      "project_id": "/home/u/proj1",
+      "identity": {
+        "kind": "Subagent",
+        "session_id": "child-a10970f5ef1777e305f90503",
+        "root_session_id": "9c2ed2e8-0000-4000-8000-000000000004",
+        "parent_session_id": "9c2ed2e8-0000-4000-8000-000000000004",
+        "depth": 1
+      },
+      "title": null,
+      "display_name": "сессия 05f90503",
+      "preview": "субагент explorer: читаю файлы\nвторой строкой — в дереве не показывается",
+      "status": {
+        "status": "Idle",
+        "source": "FileSummary",
+        "at_ms": 1767225276000
+      },
+      "tokens": null,
+      "context": null,
+      "meta": {
+        "cwd": "/home/u/proj1",
+        "origin_cwd": null,
+        "active_model": null,
+        "agent_name": "explorer",
+        "approval_policy": null,
+        "reasoning_effort": null
+      },
+      "pinned": false,
+      "archived": false,
+      "subagent_ids": [],
+      "created_at_ms": 1767224676000,
+      "updated_at_ms": 1767225276000
+    },
+    {
+      "id": "child-c91f476a2ab6a1df83d665d1",
+      "project_id": "/home/u/proj1",
+      "identity": {
+        "kind": "Subagent",
+        "session_id": "child-c91f476a2ab6a1df83d665d1",
+        "root_session_id": "9c2ed2e8-0000-4000-8000-000000000004",
+        "parent_session_id": "9c2ed2e8-0000-4000-8000-000000000004",
+        "depth": 1
+      },
+      "title": null,
+      "display_name": "сессия 83d665d1",
+      "preview": "субагент planner: читаю файлы\nвторой строкой — в дереве не показывается",
+      "status": {
+        "status": "Idle",
+        "source": "FileSummary",
+        "at_ms": 1767225275000
+      },
+      "tokens": null,
+      "context": null,
+      "meta": {
+        "cwd": "/home/u/proj1",
+        "origin_cwd": null,
+        "active_model": null,
+        "agent_name": "planner",
+        "approval_policy": null,
+        "reasoning_effort": null
+      },
+      "pinned": false,
+      "archived": false,
+      "subagent_ids": [],
+      "created_at_ms": 1767224675000,
+      "updated_at_ms": 1767225275000
+    },
+    {
+      "id": "child-22e5ca00454c34ad1ba793f2",
+      "project_id": "/home/u/proj1",
+      "identity": {
+        "kind": "Subagent",
+        "session_id": "child-22e5ca00454c34ad1ba793f2",
+        "root_session_id": "9c2ed2e8-0000-4000-8000-000000000004",
+        "parent_session_id": "9c2ed2e8-0000-4000-8000-000000000004",
+        "depth": 1
+      },
+      "title": null,
+      "display_name": "сессия 1ba793f2",
+      "preview": "субагент reviewer: читаю файлы\nвторой строкой — в дереве не показывается",
+      "status": {
+        "status": "Idle",
+        "source": "FileSummary",
+        "at_ms": 1767225274000
+      },
+      "tokens": null,
+      "context": null,
+      "meta": {
+        "cwd": "/home/u/proj1",
+        "origin_cwd": null,
+        "active_model": null,
+        "agent_name": "reviewer",
+        "approval_policy": null,
+        "reasoning_effort": null
+      },
+      "pinned": false,
+      "archived": false,
+      "subagent_ids": [],
+      "created_at_ms": 1767224674000,
+      "updated_at_ms": 1767225274000
+    },
+    {
+      "id": "child-e78141424545265df04bfef1",
+      "project_id": "/home/u/proj1",
+      "identity": {
+        "kind": "Subagent",
+        "session_id": "child-e78141424545265df04bfef1",
+        "root_session_id": "9c2ed2e8-0000-4000-8000-000000000004",
+        "parent_session_id": "9c2ed2e8-0000-4000-8000-000000000004",
+        "depth": 1
+      },
+      "title": null,
+      "display_name": "сессия f04bfef1",
+      "preview": "субагент explorer: читаю файлы\nвторой строкой — в дереве не показывается",
+      "status": {
+        "status": "Idle",
+        "source": "FileSummary",
+        "at_ms": 1767225273000
+      },
+      "tokens": null,
+      "context": null,
+      "meta": {
+        "cwd": "/home/u/proj1",
+        "origin_cwd": null,
+        "active_model": null,
+        "agent_name": "explorer",
+        "approval_policy": null,
+        "reasoning_effort": null
+      },
+      "pinned": false,
+      "archived": false,
+      "subagent_ids": [],
+      "created_at_ms": 1767224673000,
+      "updated_at_ms": 1767225273000
+    },
+    {
+      "id": "child-6309517a779176f165b16710",
+      "project_id": "/home/u/proj1",
+      "identity": {
+        "kind": "Subagent",
+        "session_id": "child-6309517a779176f165b16710",
+        "root_session_id": "9c2ed2e8-0000-4000-8000-000000000004",
+        "parent_session_id": "9c2ed2e8-0000-4000-8000-000000000004",
+        "depth": 1
+      },
+      "title": null,
+      "display_name": "сессия 65b16710",
+      "preview": "субагент planner: читаю файлы\nвторой строкой — в дереве не показывается",
+      "status": {
+        "status": "Idle",
+        "source": "FileSummary",
+        "at_ms": 1767225272000
+      },
+      "tokens": null,
+      "context": null,
+      "meta": {
+        "cwd": "/home/u/proj1",
+        "origin_cwd": null,
+        "active_model": null,
+        "agent_name": "planner",
+        "approval_policy": null,
+        "reasoning_effort": null
+      },
+      "pinned": false,
+      "archived": false,
+      "subagent_ids": [],
+      "created_at_ms": 1767224672000,
+      "updated_at_ms": 1767225272000
+    },
+    {
+      "id": "child-fc1fb74b8a595d34b73130b9",
+      "project_id": "/home/u/proj2",
+      "identity": {
+        "kind": "Subagent",
+        "session_id": "child-fc1fb74b8a595d34b73130b9",
+        "root_session_id": "2db1d5bc-0000-4000-8000-000000000005",
+        "parent_session_id": "2db1d5bc-0000-4000-8000-000000000005",
+        "depth": 1
+      },
+      "title": null,
+      "display_name": "сессия b73130b9",
+      "preview": "субагент reviewer: читаю файлы\nвторой строкой — в дереве не показывается",
+      "status": {
+        "status": "Idle",
+        "source": "FileSummary",
+        "at_ms": 1767225211000
+      },
+      "tokens": null,
+      "context": null,
+      "meta": {
+        "cwd": "/home/u/proj2",
+        "origin_cwd": null,
+        "active_model": null,
+        "agent_name": "reviewer",
+        "approval_policy": null,
+        "reasoning_effort": null
+      },
+      "pinned": false,
+      "archived": false,
+      "subagent_ids": [],
+      "created_at_ms": 1767224611000,
+      "updated_at_ms": 1767225211000
+    },
+    {
+      "id": "child-1876f1bafa68db0a3da98b15",
+      "project_id": "/home/u/proj2",
+      "identity": {
+        "kind": "Subagent",
+        "session_id": "child-1876f1bafa68db0a3da98b15",
+        "root_session_id": "2db1d5bc-0000-4000-8000-000000000005",
+        "parent_session_id": "2db1d5bc-0000-4000-8000-000000000005",
+        "depth": 1
+      },
+      "title": null,
+      "display_name": "сессия 3da98b15",
+      "preview": "субагент explorer: читаю файлы\nвторой строкой — в дереве не показывается",
+      "status": {
+        "status": "Idle",
+        "source": "FileSummary",
+        "at_ms": 1767225210000
+      },
+      "tokens": null,
+      "context": null,
+      "meta": {
+        "cwd": "/home/u/proj2",
+        "origin_cwd": null,
+        "active_model": null,
+        "agent_name": "explorer",
+        "approval_policy": null,
+        "reasoning_effort": null
+      },
+      "pinned": false,
+      "archived": false,
+      "subagent_ids": [],
+      "created_at_ms": 1767224610000,
+      "updated_at_ms": 1767225210000
+    },
+    {
+      "id": "child-3ed6cf32796d00e3ef39938f",
+      "project_id": "/home/u/proj2",
+      "identity": {
+        "kind": "Subagent",
+        "session_id": "child-3ed6cf32796d00e3ef39938f",
+        "root_session_id": "2db1d5bc-0000-4000-8000-000000000005",
+        "parent_session_id": "2db1d5bc-0000-4000-8000-000000000005",
+        "depth": 1
+      },
+      "title": null,
+      "display_name": "сессия ef39938f",
+      "preview": "субагент planner: читаю файлы\nвторой строкой — в дереве не показывается",
+      "status": {
+        "status": "Idle",
+        "source": "FileSummary",
+        "at_ms": 1767225209000
+      },
+      "tokens": null,
+      "context": null,
+      "meta": {
+        "cwd": "/home/u/proj2",
+        "origin_cwd": null,
+        "active_model": null,
+        "agent_name": "planner",
+        "approval_policy": null,
+        "reasoning_effort": null
+      },
+      "pinned": false,
+      "archived": false,
+      "subagent_ids": [],
+      "created_at_ms": 1767224609000,
+      "updated_at_ms": 1767225209000
+    },
+    {
+      "id": "child-a4b4f31e5fc2c8d365bd2996",
+      "project_id": "/home/u/proj2",
+      "identity": {
+        "kind": "Subagent",
+        "session_id": "child-a4b4f31e5fc2c8d365bd2996",
+        "root_session_id": "2db1d5bc-0000-4000-8000-000000000005",
+        "parent_session_id": "2db1d5bc-0000-4000-8000-000000000005",
+        "depth": 1
+      },
+      "title": null,
+      "display_name": "сессия 65bd2996",
+      "preview": "субагент reviewer: читаю файлы\nвторой строкой — в дереве не показывается",
+      "status": {
+        "status": "Idle",
+        "source": "FileSummary",
+        "at_ms": 1767225208000
+      },
+      "tokens": null,
+      "context": null,
+      "meta": {
+        "cwd": "/home/u/proj2",
+        "origin_cwd": null,
+        "active_model": null,
+        "agent_name": "reviewer",
+        "approval_policy": null,
+        "reasoning_effort": null
+      },
+      "pinned": false,
+      "archived": false,
+      "subagent_ids": [],
+      "created_at_ms": 1767224608000,
+      "updated_at_ms": 1767225208000
+    },
+    {
+      "id": "child-1d56e3abaf6c0208653d06ee",
+      "project_id": "/home/u/proj2",
+      "identity": {
+        "kind": "Subagent",
+        "session_id": "child-1d56e3abaf6c0208653d06ee",
+        "root_session_id": "2db1d5bc-0000-4000-8000-000000000005",
+        "parent_session_id": "2db1d5bc-0000-4000-8000-000000000005",
+        "depth": 1
+      },
+      "title": null,
+      "display_name": "сессия 653d06ee",
+      "preview": "субагент explorer: читаю файлы\nвторой строкой — в дереве не показывается",
+      "status": {
+        "status": "Idle",
+        "source": "FileSummary",
+        "at_ms": 1767225207000
+      },
+      "tokens": null,
+      "context": null,
+      "meta": {
+        "cwd": "/home/u/proj2",
+        "origin_cwd": null,
+        "active_model": null,
+        "agent_name": "explorer",
+        "approval_policy": null,
+        "reasoning_effort": null
+      },
+      "pinned": false,
+      "archived": false,
+      "subagent_ids": [],
+      "created_at_ms": 1767224607000,
+      "updated_at_ms": 1767225207000
+    },
+    {
+      "id": "child-2494fc9d34a2da2ea1a98f44",
+      "project_id": "/home/u/proj2",
+      "identity": {
+        "kind": "Subagent",
+        "session_id": "child-2494fc9d34a2da2ea1a98f44",
+        "root_session_id": "2db1d5bc-0000-4000-8000-000000000005",
+        "parent_session_id": "2db1d5bc-0000-4000-8000-000000000005",
+        "depth": 1
+      },
+      "title": null,
+      "display_name": "сессия a1a98f44",
+      "preview": "субагент planner: читаю файлы\nвторой строкой — в дереве не показывается",
+      "status": {
+        "status": "Idle",
+        "source": "FileSummary",
+        "at_ms": 1767225206000
+      },
+      "tokens": null,
+      "context": null,
+      "meta": {
+        "cwd": "/home/u/proj2",
+        "origin_cwd": null,
+        "active_model": null,
+        "agent_name": "planner",
+        "approval_policy": null,
+        "reasoning_effort": null
+      },
+      "pinned": false,
+      "archived": false,
+      "subagent_ids": [],
+      "created_at_ms": 1767224606000,
+      "updated_at_ms": 1767225206000
+    },
+    {
+      "id": "child-e58274c6d9766c00725ab404",
+      "project_id": "/home/u/proj2",
+      "identity": {
+        "kind": "Subagent",
+        "session_id": "child-e58274c6d9766c00725ab404",
+        "root_session_id": "c5ceae86-0000-4000-8000-000000000006",
+        "parent_session_id": "c5ceae86-0000-4000-8000-000000000006",
+        "depth": 1
+      },
+      "title": null,
+      "display_name": "сессия 725ab404",
+      "preview": "субагент reviewer: читаю файлы\nвторой строкой — в дереве не показывается",
+      "status": {
+        "status": "Idle",
+        "source": "FileSummary",
+        "at_ms": 1767225145000
+      },
+      "tokens": null,
+      "context": null,
+      "meta": {
+        "cwd": "/home/u/proj2",
+        "origin_cwd": null,
+        "active_model": null,
+        "agent_name": "reviewer",
+        "approval_policy": null,
+        "reasoning_effort": null
+      },
+      "pinned": false,
+      "archived": false,
+      "subagent_ids": [],
+      "created_at_ms": 1767224545000,
+      "updated_at_ms": 1767225145000
+    },
+    {
+      "id": "child-b5e84ac36dce6fb5b6470a31",
+      "project_id": "/home/u/proj2",
+      "identity": {
+        "kind": "Subagent",
+        "session_id": "child-b5e84ac36dce6fb5b6470a31",
+        "root_session_id": "c5ceae86-0000-4000-8000-000000000006",
+        "parent_session_id": "c5ceae86-0000-4000-8000-000000000006",
+        "depth": 1
+      },
+      "title": null,
+      "display_name": "сессия b6470a31",
+      "preview": "субагент explorer: читаю файлы\nвторой строкой — в дереве не показывается",
+      "status": {
+        "status": "Idle",
+        "source": "FileSummary",
+        "at_ms": 1767225144000
+      },
+      "tokens": null,
+      "context": null,
+      "meta": {
+        "cwd": "/home/u/proj2",
+        "origin_cwd": null,
+        "active_model": null,
+        "agent_name": "explorer",
+        "approval_policy": null,
+        "reasoning_effort": null
+      },
+      "pinned": false,
+      "archived": false,
+      "subagent_ids": [],
+      "created_at_ms": 1767224544000,
+      "updated_at_ms": 1767225144000
+    },
+    {
+      "id": "child-4614866b3533d220572f461a",
+      "project_id": "/home/u/proj2",
+      "identity": {
+        "kind": "Subagent",
+        "session_id": "child-4614866b3533d220572f461a",
+        "root_session_id": "c5ceae86-0000-4000-8000-000000000006",
+        "parent_session_id": "c5ceae86-0000-4000-8000-000000000006",
+        "depth": 1
+      },
+      "title": null,
+      "display_name": "сессия 572f461a",
+      "preview": "субагент planner: читаю файлы\nвторой строкой — в дереве не показывается",
+      "status": {
+        "status": "Idle",
+        "source": "FileSummary",
+        "at_ms": 1767225143000
+      },
+      "tokens": null,
+      "context": null,
+      "meta": {
+        "cwd": "/home/u/proj2",
+        "origin_cwd": null,
+        "active_model": null,
+        "agent_name": "planner",
+        "approval_policy": null,
+        "reasoning_effort": null
+      },
+      "pinned": false,
+      "archived": false,
+      "subagent_ids": [],
+      "created_at_ms": 1767224543000,
+      "updated_at_ms": 1767225143000
+    },
+    {
+      "id": "child-c553ffb85cc191f56c5c27b4",
+      "project_id": "/home/u/proj2",
+      "identity": {
+        "kind": "Subagent",
+        "session_id": "child-c553ffb85cc191f56c5c27b4",
+        "root_session_id": "aec04b93-0000-4000-8000-000000000007",
+        "parent_session_id": "aec04b93-0000-4000-8000-000000000007",
+        "depth": 1
+      },
+      "title": null,
+      "display_name": "сессия 6c5c27b4",
+      "preview": "субагент reviewer: читаю файлы\nвторой строкой — в дереве не показывается",
+      "status": {
+        "status": "Idle",
+        "source": "FileSummary",
+        "at_ms": 1767225082000
+      },
+      "tokens": null,
+      "context": null,
+      "meta": {
+        "cwd": "/home/u/proj2",
+        "origin_cwd": null,
+        "active_model": null,
+        "agent_name": "reviewer",
+        "approval_policy": null,
+        "reasoning_effort": null
+      },
+      "pinned": false,
+      "archived": false,
+      "subagent_ids": [],
+      "created_at_ms": 1767224482000,
+      "updated_at_ms": 1767225082000
+    },
+    {
+      "id": "child-89d4ba217161646dd454db68",
+      "project_id": "/home/u/proj2",
+      "identity": {
+        "kind": "Subagent",
+        "session_id": "child-89d4ba217161646dd454db68",
+        "root_session_id": "aec04b93-0000-4000-8000-000000000007",
+        "parent_session_id": "aec04b93-0000-4000-8000-000000000007",
+        "depth": 1
+      },
+      "title": null,
+      "display_name": "сессия d454db68",
+      "preview": "субагент explorer: читаю файлы\nвторой строкой — в дереве не показывается",
+      "status": {
+        "status": "Idle",
+        "source": "FileSummary",
+        "at_ms": 1767225081000
+      },
+      "tokens": null,
+      "context": null,
+      "meta": {
+        "cwd": "/home/u/proj2",
+        "origin_cwd": null,
+        "active_model": null,
+        "agent_name": "explorer",
+        "approval_policy": null,
+        "reasoning_effort": null
+      },
+      "pinned": false,
+      "archived": false,
+      "subagent_ids": [],
+      "created_at_ms": 1767224481000,
+      "updated_at_ms": 1767225081000
+    },
+    {
+      "id": "child-2b40c93950351b66345becd5",
+      "project_id": "/home/u/proj3",
+      "identity": {
+        "kind": "Subagent",
+        "session_id": "child-2b40c93950351b66345becd5",
+        "root_session_id": "7c8507cf-0000-4000-8000-000000000008",
+        "parent_session_id": "7c8507cf-0000-4000-8000-000000000008",
+        "depth": 1
+      },
+      "title": null,
+      "display_name": "сессия 345becd5",
+      "preview": "субагент planner: читаю файлы\nвторой строкой — в дереве не показывается",
+      "status": {
+        "status": "Idle",
+        "source": "FileSummary",
+        "at_ms": 1767225020000
+      },
+      "tokens": null,
+      "context": null,
+      "meta": {
+        "cwd": "/home/u/proj3",
+        "origin_cwd": null,
+        "active_model": null,
+        "agent_name": "planner",
+        "approval_policy": null,
+        "reasoning_effort": null
+      },
+      "pinned": false,
+      "archived": false,
+      "subagent_ids": [],
+      "created_at_ms": 1767224420000,
+      "updated_at_ms": 1767225020000
+    }
+  ],
+  "subagents": [
+    {
+      "session_id": "child-87ad126d009fe72c591355e1",
+      "parent_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+      "root_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+      "agent_name": "planner",
+      "agent_type": "subagent",
+      "state": "Running",
+      "model": null,
+      "usage": null,
+      "cost_usd": null,
+      "steps": null,
+      "session_dir": "/home/u/.vibe/logs/session/unified/child-87ad126d009fe72c591355e1",
+      "source": "FilesOnly"
+    },
+    {
+      "session_id": "child-ed10995a3c9204d235554c86",
+      "parent_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+      "root_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+      "agent_name": "reviewer",
+      "agent_type": "subagent",
+      "state": "Waiting",
+      "model": null,
+      "usage": null,
+      "cost_usd": null,
+      "steps": null,
+      "session_dir": "/home/u/.vibe/logs/session/unified/child-ed10995a3c9204d235554c86",
+      "source": "FilesOnly"
+    },
+    {
+      "session_id": "child-1f6819e5dfa517beebb0c9aa",
+      "parent_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+      "root_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+      "agent_name": "explorer",
+      "agent_type": "subagent",
+      "state": "Failed",
+      "model": null,
+      "usage": null,
+      "cost_usd": null,
+      "steps": null,
+      "session_dir": "/home/u/.vibe/logs/session/unified/child-1f6819e5dfa517beebb0c9aa",
+      "source": "FilesOnly"
+    },
+    {
+      "session_id": "child-927c8d18e38e9f96d2347bbc",
+      "parent_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+      "root_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+      "agent_name": "planner",
+      "agent_type": "subagent",
+      "state": "Closed",
+      "model": null,
+      "usage": null,
+      "cost_usd": null,
+      "steps": null,
+      "session_dir": "/home/u/.vibe/logs/session/unified/child-927c8d18e38e9f96d2347bbc",
+      "source": "FilesOnly"
+    },
+    {
+      "session_id": "child-4f48aa64e9c4c154474459ff",
+      "parent_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+      "root_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+      "agent_name": "reviewer",
+      "agent_type": "subagent",
+      "state": "Closed",
+      "model": null,
+      "usage": null,
+      "cost_usd": null,
+      "steps": null,
+      "session_dir": "/home/u/.vibe/logs/session/unified/child-4f48aa64e9c4c154474459ff",
+      "source": "FilesOnly"
+    },
+    {
+      "session_id": "child-1a5b72a803f8dac482e8d212",
+      "parent_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+      "root_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+      "agent_name": "explorer",
+      "agent_type": "subagent",
+      "state": "Closed",
+      "model": null,
+      "usage": null,
+      "cost_usd": null,
+      "steps": null,
+      "session_dir": "/home/u/.vibe/logs/session/unified/child-1a5b72a803f8dac482e8d212",
+      "source": "FilesOnly"
+    },
+    {
+      "session_id": "child-29b5599e52b2303e0493e4d5",
+      "parent_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+      "root_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+      "agent_name": "planner",
+      "agent_type": "subagent",
+      "state": "Closed",
+      "model": null,
+      "usage": null,
+      "cost_usd": null,
+      "steps": null,
+      "session_dir": "/home/u/.vibe/logs/session/unified/child-29b5599e52b2303e0493e4d5",
+      "source": "FilesOnly"
+    },
+    {
+      "session_id": "child-68e06eb0472ea5ceb4333086",
+      "parent_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+      "root_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+      "agent_name": "reviewer",
+      "agent_type": "subagent",
+      "state": "Closed",
+      "model": null,
+      "usage": null,
+      "cost_usd": null,
+      "steps": null,
+      "session_dir": "/home/u/.vibe/logs/session/unified/child-68e06eb0472ea5ceb4333086",
+      "source": "FilesOnly"
+    },
+    {
+      "session_id": "child-f13a5acdd124e425c92e2a3e",
+      "parent_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+      "root_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+      "agent_name": "explorer",
+      "agent_type": "subagent",
+      "state": "Closed",
+      "model": null,
+      "usage": null,
+      "cost_usd": null,
+      "steps": null,
+      "session_dir": "/home/u/.vibe/logs/session/unified/child-f13a5acdd124e425c92e2a3e",
+      "source": "FilesOnly"
+    },
+    {
+      "session_id": "child-cfc4082d4bcf2c43bea9cf58",
+      "parent_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+      "root_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+      "agent_name": "planner",
+      "agent_type": "subagent",
+      "state": "Closed",
+      "model": null,
+      "usage": null,
+      "cost_usd": null,
+      "steps": null,
+      "session_dir": "/home/u/.vibe/logs/session/unified/child-cfc4082d4bcf2c43bea9cf58",
+      "source": "FilesOnly"
+    },
+    {
+      "session_id": "child-8bcc9782aeb2d249221c0ff5",
+      "parent_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+      "root_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+      "agent_name": "reviewer",
+      "agent_type": "subagent",
+      "state": "Closed",
+      "model": null,
+      "usage": null,
+      "cost_usd": null,
+      "steps": null,
+      "session_dir": "/home/u/.vibe/logs/session/unified/child-8bcc9782aeb2d249221c0ff5",
+      "source": "FilesOnly"
+    },
+    {
+      "session_id": "child-25c9851dfc421846c63e2fd0",
+      "parent_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+      "root_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+      "agent_name": "explorer",
+      "agent_type": "subagent",
+      "state": "Closed",
+      "model": null,
+      "usage": null,
+      "cost_usd": null,
+      "steps": null,
+      "session_dir": "/home/u/.vibe/logs/session/unified/child-25c9851dfc421846c63e2fd0",
+      "source": "FilesOnly"
+    },
+    {
+      "session_id": "child-ec30ad1a9eeddc8458230183",
+      "parent_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+      "root_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+      "agent_name": "planner",
+      "agent_type": "subagent",
+      "state": "Closed",
+      "model": null,
+      "usage": null,
+      "cost_usd": null,
+      "steps": null,
+      "session_dir": "/home/u/.vibe/logs/session/unified/child-ec30ad1a9eeddc8458230183",
+      "source": "FilesOnly"
+    },
+    {
+      "session_id": "child-7fd93adab5ed37f4c0de8d3f",
+      "parent_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+      "root_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+      "agent_name": "reviewer",
+      "agent_type": "subagent",
+      "state": "Closed",
+      "model": null,
+      "usage": null,
+      "cost_usd": null,
+      "steps": null,
+      "session_dir": "/home/u/.vibe/logs/session/unified/child-7fd93adab5ed37f4c0de8d3f",
+      "source": "FilesOnly"
+    },
+    {
+      "session_id": "child-0b5b4d012e26b6cb67eb7f4d",
+      "parent_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+      "root_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+      "agent_name": "explorer",
+      "agent_type": "subagent",
+      "state": "Closed",
+      "model": null,
+      "usage": null,
+      "cost_usd": null,
+      "steps": null,
+      "session_dir": "/home/u/.vibe/logs/session/unified/child-0b5b4d012e26b6cb67eb7f4d",
+      "source": "FilesOnly"
+    },
+    {
+      "session_id": "child-a861ec04542925a989b4671d",
+      "parent_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+      "root_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+      "agent_name": "planner",
+      "agent_type": "subagent",
+      "state": "Closed",
+      "model": null,
+      "usage": null,
+      "cost_usd": null,
+      "steps": null,
+      "session_dir": "/home/u/.vibe/logs/session/unified/child-a861ec04542925a989b4671d",
+      "source": "FilesOnly"
+    },
+    {
+      "session_id": "child-83c9a709e0972b098a004a1a",
+      "parent_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+      "root_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+      "agent_name": "reviewer",
+      "agent_type": "subagent",
+      "state": "Closed",
+      "model": null,
+      "usage": null,
+      "cost_usd": null,
+      "steps": null,
+      "session_dir": "/home/u/.vibe/logs/session/unified/child-83c9a709e0972b098a004a1a",
+      "source": "FilesOnly"
+    },
+    {
+      "session_id": "child-7cdc91177f5cf02c3ba0354d",
+      "parent_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+      "root_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+      "agent_name": "explorer",
+      "agent_type": "subagent",
+      "state": "Closed",
+      "model": null,
+      "usage": null,
+      "cost_usd": null,
+      "steps": null,
+      "session_dir": "/home/u/.vibe/logs/session/unified/child-7cdc91177f5cf02c3ba0354d",
+      "source": "FilesOnly"
+    },
+    {
+      "session_id": "child-3e7b57715779a135a35fec64",
+      "parent_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+      "root_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+      "agent_name": "planner",
+      "agent_type": "subagent",
+      "state": "Closed",
+      "model": null,
+      "usage": null,
+      "cost_usd": null,
+      "steps": null,
+      "session_dir": "/home/u/.vibe/logs/session/unified/child-3e7b57715779a135a35fec64",
+      "source": "FilesOnly"
+    },
+    {
+      "session_id": "child-2085ea10fbdc68dcec3a2ba5",
+      "parent_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+      "root_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+      "agent_name": "reviewer",
+      "agent_type": "subagent",
+      "state": "Closed",
+      "model": null,
+      "usage": null,
+      "cost_usd": null,
+      "steps": null,
+      "session_dir": "/home/u/.vibe/logs/session/unified/child-2085ea10fbdc68dcec3a2ba5",
+      "source": "FilesOnly"
+    },
+    {
+      "session_id": "child-f209c85d37c9fd841a5f3517",
+      "parent_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+      "root_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+      "agent_name": "explorer",
+      "agent_type": "subagent",
+      "state": "Closed",
+      "model": null,
+      "usage": null,
+      "cost_usd": null,
+      "steps": null,
+      "session_dir": "/home/u/.vibe/logs/session/unified/child-f209c85d37c9fd841a5f3517",
+      "source": "FilesOnly"
+    },
+    {
+      "session_id": "child-530fcd522600123be528c39d",
+      "parent_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+      "root_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+      "agent_name": "planner",
+      "agent_type": "subagent",
+      "state": "Closed",
+      "model": null,
+      "usage": null,
+      "cost_usd": null,
+      "steps": null,
+      "session_dir": "/home/u/.vibe/logs/session/unified/child-530fcd522600123be528c39d",
+      "source": "FilesOnly"
+    },
+    {
+      "session_id": "child-5d91ed8c779a461eebc3b020",
+      "parent_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+      "root_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+      "agent_name": "reviewer",
+      "agent_type": "subagent",
+      "state": "Closed",
+      "model": null,
+      "usage": null,
+      "cost_usd": null,
+      "steps": null,
+      "session_dir": "/home/u/.vibe/logs/session/unified/child-5d91ed8c779a461eebc3b020",
+      "source": "FilesOnly"
+    },
+    {
+      "session_id": "child-5b7f3e2012f2b17ca1f5f937",
+      "parent_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+      "root_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+      "agent_name": "explorer",
+      "agent_type": "subagent",
+      "state": "Closed",
+      "model": null,
+      "usage": null,
+      "cost_usd": null,
+      "steps": null,
+      "session_dir": "/home/u/.vibe/logs/session/unified/child-5b7f3e2012f2b17ca1f5f937",
+      "source": "FilesOnly"
+    },
+    {
+      "session_id": "child-558eee3002ca4e89a0af8bd3",
+      "parent_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+      "root_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+      "agent_name": "planner",
+      "agent_type": "subagent",
+      "state": "Closed",
+      "model": null,
+      "usage": null,
+      "cost_usd": null,
+      "steps": null,
+      "session_dir": "/home/u/.vibe/logs/session/unified/child-558eee3002ca4e89a0af8bd3",
+      "source": "FilesOnly"
+    },
+    {
+      "session_id": "child-216581d75977cc91b139f427",
+      "parent_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+      "root_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+      "agent_name": "reviewer",
+      "agent_type": "subagent",
+      "state": "Closed",
+      "model": null,
+      "usage": null,
+      "cost_usd": null,
+      "steps": null,
+      "session_dir": "/home/u/.vibe/logs/session/unified/child-216581d75977cc91b139f427",
+      "source": "FilesOnly"
+    },
+    {
+      "session_id": "child-10e4818e215b058fb2c12701",
+      "parent_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+      "root_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+      "agent_name": "explorer",
+      "agent_type": "subagent",
+      "state": "Closed",
+      "model": null,
+      "usage": null,
+      "cost_usd": null,
+      "steps": null,
+      "session_dir": "/home/u/.vibe/logs/session/unified/child-10e4818e215b058fb2c12701",
+      "source": "FilesOnly"
+    },
+    {
+      "session_id": "child-d20f153cb1c084078f0ddca4",
+      "parent_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+      "root_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+      "agent_name": "planner",
+      "agent_type": "subagent",
+      "state": "Closed",
+      "model": null,
+      "usage": null,
+      "cost_usd": null,
+      "steps": null,
+      "session_dir": "/home/u/.vibe/logs/session/unified/child-d20f153cb1c084078f0ddca4",
+      "source": "FilesOnly"
+    },
+    {
+      "session_id": "child-e3b2582ab9c83f679fdf7195",
+      "parent_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+      "root_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+      "agent_name": "reviewer",
+      "agent_type": "subagent",
+      "state": "Closed",
+      "model": null,
+      "usage": null,
+      "cost_usd": null,
+      "steps": null,
+      "session_dir": "/home/u/.vibe/logs/session/unified/child-e3b2582ab9c83f679fdf7195",
+      "source": "FilesOnly"
+    },
+    {
+      "session_id": "child-437671c4f80993d887bd4d2c",
+      "parent_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+      "root_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+      "agent_name": "explorer",
+      "agent_type": "subagent",
+      "state": "Closed",
+      "model": null,
+      "usage": null,
+      "cost_usd": null,
+      "steps": null,
+      "session_dir": "/home/u/.vibe/logs/session/unified/child-437671c4f80993d887bd4d2c",
+      "source": "FilesOnly"
+    },
+    {
+      "session_id": "child-7e323a3706f24913885fbfc7",
+      "parent_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+      "root_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+      "agent_name": "planner",
+      "agent_type": "subagent",
+      "state": "Closed",
+      "model": null,
+      "usage": null,
+      "cost_usd": null,
+      "steps": null,
+      "session_dir": "/home/u/.vibe/logs/session/unified/child-7e323a3706f24913885fbfc7",
+      "source": "FilesOnly"
+    },
+    {
+      "session_id": "child-198f2426daab932f23147582",
+      "parent_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+      "root_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+      "agent_name": "reviewer",
+      "agent_type": "subagent",
+      "state": "Closed",
+      "model": null,
+      "usage": null,
+      "cost_usd": null,
+      "steps": null,
+      "session_dir": "/home/u/.vibe/logs/session/unified/child-198f2426daab932f23147582",
+      "source": "FilesOnly"
+    },
+    {
+      "session_id": "child-191bfbf8d1ce351510214684",
+      "parent_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+      "root_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+      "agent_name": "explorer",
+      "agent_type": "subagent",
+      "state": "Closed",
+      "model": null,
+      "usage": null,
+      "cost_usd": null,
+      "steps": null,
+      "session_dir": "/home/u/.vibe/logs/session/unified/child-191bfbf8d1ce351510214684",
+      "source": "FilesOnly"
+    },
+    {
+      "session_id": "child-8197cf05b21073e75814b3fc",
+      "parent_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+      "root_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+      "agent_name": "planner",
+      "agent_type": "subagent",
+      "state": "Closed",
+      "model": null,
+      "usage": null,
+      "cost_usd": null,
+      "steps": null,
+      "session_dir": "/home/u/.vibe/logs/session/unified/child-8197cf05b21073e75814b3fc",
+      "source": "FilesOnly"
+    },
+    {
+      "session_id": "child-c193cff0c7ab38fb21011761",
+      "parent_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+      "root_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+      "agent_name": "reviewer",
+      "agent_type": "subagent",
+      "state": "Closed",
+      "model": null,
+      "usage": null,
+      "cost_usd": null,
+      "steps": null,
+      "session_dir": "/home/u/.vibe/logs/session/unified/child-c193cff0c7ab38fb21011761",
+      "source": "FilesOnly"
+    },
+    {
+      "session_id": "child-fce3613caca6b9aa8847ed48",
+      "parent_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+      "root_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+      "agent_name": "explorer",
+      "agent_type": "subagent",
+      "state": "Closed",
+      "model": null,
+      "usage": null,
+      "cost_usd": null,
+      "steps": null,
+      "session_dir": "/home/u/.vibe/logs/session/unified/child-fce3613caca6b9aa8847ed48",
+      "source": "FilesOnly"
+    },
+    {
+      "session_id": "child-5369e79053202898a5f96e19",
+      "parent_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+      "root_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+      "agent_name": "planner",
+      "agent_type": "subagent",
+      "state": "Closed",
+      "model": null,
+      "usage": null,
+      "cost_usd": null,
+      "steps": null,
+      "session_dir": "/home/u/.vibe/logs/session/unified/child-5369e79053202898a5f96e19",
+      "source": "FilesOnly"
+    },
+    {
+      "session_id": "child-446083c51cdaf211639a352d",
+      "parent_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+      "root_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+      "agent_name": "reviewer",
+      "agent_type": "subagent",
+      "state": "Closed",
+      "model": null,
+      "usage": null,
+      "cost_usd": null,
+      "steps": null,
+      "session_dir": "/home/u/.vibe/logs/session/unified/child-446083c51cdaf211639a352d",
+      "source": "FilesOnly"
+    },
+    {
+      "session_id": "child-0a1cc3e7034a2855f0f8bf36",
+      "parent_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+      "root_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+      "agent_name": "explorer",
+      "agent_type": "subagent",
+      "state": "Closed",
+      "model": null,
+      "usage": null,
+      "cost_usd": null,
+      "steps": null,
+      "session_dir": "/home/u/.vibe/logs/session/unified/child-0a1cc3e7034a2855f0f8bf36",
+      "source": "FilesOnly"
+    },
+    {
+      "session_id": "child-ae2c8b9af4d5fe65feb3f4da",
+      "parent_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+      "root_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+      "agent_name": "planner",
+      "agent_type": "subagent",
+      "state": "Closed",
+      "model": null,
+      "usage": null,
+      "cost_usd": null,
+      "steps": null,
+      "session_dir": "/home/u/.vibe/logs/session/unified/child-ae2c8b9af4d5fe65feb3f4da",
+      "source": "FilesOnly"
+    },
+    {
+      "session_id": "child-5a7efa839d71218ae7155379",
+      "parent_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+      "root_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+      "agent_name": "reviewer",
+      "agent_type": "subagent",
+      "state": "Closed",
+      "model": null,
+      "usage": null,
+      "cost_usd": null,
+      "steps": null,
+      "session_dir": "/home/u/.vibe/logs/session/unified/child-5a7efa839d71218ae7155379",
+      "source": "FilesOnly"
+    },
+    {
+      "session_id": "child-72cac2592c0c9d7282d3c037",
+      "parent_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+      "root_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+      "agent_name": "explorer",
+      "agent_type": "subagent",
+      "state": "Closed",
+      "model": null,
+      "usage": null,
+      "cost_usd": null,
+      "steps": null,
+      "session_dir": "/home/u/.vibe/logs/session/unified/child-72cac2592c0c9d7282d3c037",
+      "source": "FilesOnly"
+    },
+    {
+      "session_id": "child-86c2d3e6424d626946220c75",
+      "parent_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+      "root_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+      "agent_name": "planner",
+      "agent_type": "subagent",
+      "state": "Closed",
+      "model": null,
+      "usage": null,
+      "cost_usd": null,
+      "steps": null,
+      "session_dir": "/home/u/.vibe/logs/session/unified/child-86c2d3e6424d626946220c75",
+      "source": "FilesOnly"
+    },
+    {
+      "session_id": "child-88b4ce13a8498443d1f7b001",
+      "parent_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+      "root_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+      "agent_name": "reviewer",
+      "agent_type": "subagent",
+      "state": "Closed",
+      "model": null,
+      "usage": null,
+      "cost_usd": null,
+      "steps": null,
+      "session_dir": "/home/u/.vibe/logs/session/unified/child-88b4ce13a8498443d1f7b001",
+      "source": "FilesOnly"
+    },
+    {
+      "session_id": "child-b05259fd66d8e3e328950b99",
+      "parent_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+      "root_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+      "agent_name": "explorer",
+      "agent_type": "subagent",
+      "state": "Closed",
+      "model": null,
+      "usage": null,
+      "cost_usd": null,
+      "steps": null,
+      "session_dir": "/home/u/.vibe/logs/session/unified/child-b05259fd66d8e3e328950b99",
+      "source": "FilesOnly"
+    },
+    {
+      "session_id": "child-6cf6d1e5a302b61dc7f3847f",
+      "parent_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+      "root_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+      "agent_name": "planner",
+      "agent_type": "subagent",
+      "state": "Closed",
+      "model": null,
+      "usage": null,
+      "cost_usd": null,
+      "steps": null,
+      "session_dir": "/home/u/.vibe/logs/session/unified/child-6cf6d1e5a302b61dc7f3847f",
+      "source": "FilesOnly"
+    },
+    {
+      "session_id": "child-cda417f7221681f0d7fb011a",
+      "parent_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+      "root_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+      "agent_name": "reviewer",
+      "agent_type": "subagent",
+      "state": "Closed",
+      "model": null,
+      "usage": null,
+      "cost_usd": null,
+      "steps": null,
+      "session_dir": "/home/u/.vibe/logs/session/unified/child-cda417f7221681f0d7fb011a",
+      "source": "FilesOnly"
+    },
+    {
+      "session_id": "child-e3bcccfc660d67c753d3d34e",
+      "parent_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+      "root_session_id": "73b1ba0d-0000-4000-8000-000000000001",
+      "agent_name": "explorer",
+      "agent_type": "subagent",
+      "state": "Closed",
+      "model": null,
+      "usage": null,
+      "cost_usd": null,
+      "steps": null,
+      "session_dir": "/home/u/.vibe/logs/session/unified/child-e3bcccfc660d67c753d3d34e",
+      "source": "FilesOnly"
+    },
+    {
+      "session_id": "child-f9b0d5c59f7c178452953a39",
+      "parent_session_id": "26c912c8-0000-4000-8000-000000000002",
+      "root_session_id": "26c912c8-0000-4000-8000-000000000002",
+      "agent_name": "planner",
+      "agent_type": "subagent",
+      "state": "Closed",
+      "model": null,
+      "usage": null,
+      "cost_usd": null,
+      "steps": null,
+      "session_dir": "/home/u/.vibe/logs/session/unified/child-f9b0d5c59f7c178452953a39",
+      "source": "FilesOnly"
+    },
+    {
+      "session_id": "child-482b3996d1d23864c56b681e",
+      "parent_session_id": "26c912c8-0000-4000-8000-000000000002",
+      "root_session_id": "26c912c8-0000-4000-8000-000000000002",
+      "agent_name": "reviewer",
+      "agent_type": "subagent",
+      "state": "Running",
+      "model": null,
+      "usage": null,
+      "cost_usd": null,
+      "steps": null,
+      "session_dir": "/home/u/.vibe/logs/session/unified/child-482b3996d1d23864c56b681e",
+      "source": "FilesOnly"
+    },
+    {
+      "session_id": "child-587115491ca5c42cc13cda04",
+      "parent_session_id": "26c912c8-0000-4000-8000-000000000002",
+      "root_session_id": "26c912c8-0000-4000-8000-000000000002",
+      "agent_name": "explorer",
+      "agent_type": "subagent",
+      "state": "Closed",
+      "model": null,
+      "usage": null,
+      "cost_usd": null,
+      "steps": null,
+      "session_dir": "/home/u/.vibe/logs/session/unified/child-587115491ca5c42cc13cda04",
+      "source": "FilesOnly"
+    },
+    {
+      "session_id": "child-4c3ff07513316e8a69ac3620",
+      "parent_session_id": "26c912c8-0000-4000-8000-000000000002",
+      "root_session_id": "26c912c8-0000-4000-8000-000000000002",
+      "agent_name": "planner",
+      "agent_type": "subagent",
+      "state": "Closed",
+      "model": null,
+      "usage": null,
+      "cost_usd": null,
+      "steps": null,
+      "session_dir": "/home/u/.vibe/logs/session/unified/child-4c3ff07513316e8a69ac3620",
+      "source": "FilesOnly"
+    },
+    {
+      "session_id": "child-14305f5e42bbcc981574b361",
+      "parent_session_id": "26c912c8-0000-4000-8000-000000000002",
+      "root_session_id": "26c912c8-0000-4000-8000-000000000002",
+      "agent_name": "reviewer",
+      "agent_type": "subagent",
+      "state": "Closed",
+      "model": null,
+      "usage": null,
+      "cost_usd": null,
+      "steps": null,
+      "session_dir": "/home/u/.vibe/logs/session/unified/child-14305f5e42bbcc981574b361",
+      "source": "FilesOnly"
+    },
+    {
+      "session_id": "child-ad3fdabfdaa1109630ce9304",
+      "parent_session_id": "26c912c8-0000-4000-8000-000000000002",
+      "root_session_id": "26c912c8-0000-4000-8000-000000000002",
+      "agent_name": "explorer",
+      "agent_type": "subagent",
+      "state": "Closed",
+      "model": null,
+      "usage": null,
+      "cost_usd": null,
+      "steps": null,
+      "session_dir": "/home/u/.vibe/logs/session/unified/child-ad3fdabfdaa1109630ce9304",
+      "source": "FilesOnly"
+    },
+    {
+      "session_id": "child-a69a478fb3c87fd965f014e3",
+      "parent_session_id": "26c912c8-0000-4000-8000-000000000002",
+      "root_session_id": "26c912c8-0000-4000-8000-000000000002",
+      "agent_name": "planner",
+      "agent_type": "subagent",
+      "state": "Closed",
+      "model": null,
+      "usage": null,
+      "cost_usd": null,
+      "steps": null,
+      "session_dir": "/home/u/.vibe/logs/session/unified/child-a69a478fb3c87fd965f014e3",
+      "source": "FilesOnly"
+    },
+    {
+      "session_id": "child-0bb9278f9b9c4d2065d2e5ef",
+      "parent_session_id": "26c912c8-0000-4000-8000-000000000002",
+      "root_session_id": "26c912c8-0000-4000-8000-000000000002",
+      "agent_name": "reviewer",
+      "agent_type": "subagent",
+      "state": "Closed",
+      "model": null,
+      "usage": null,
+      "cost_usd": null,
+      "steps": null,
+      "session_dir": "/home/u/.vibe/logs/session/unified/child-0bb9278f9b9c4d2065d2e5ef",
+      "source": "FilesOnly"
+    },
+    {
+      "session_id": "child-44e80352e185e3cbaaf0a684",
+      "parent_session_id": "26c912c8-0000-4000-8000-000000000002",
+      "root_session_id": "26c912c8-0000-4000-8000-000000000002",
+      "agent_name": "explorer",
+      "agent_type": "subagent",
+      "state": "Closed",
+      "model": null,
+      "usage": null,
+      "cost_usd": null,
+      "steps": null,
+      "session_dir": "/home/u/.vibe/logs/session/unified/child-44e80352e185e3cbaaf0a684",
+      "source": "FilesOnly"
+    },
+    {
+      "session_id": "child-53a7ffb2873821edb8e01795",
+      "parent_session_id": "26c912c8-0000-4000-8000-000000000002",
+      "root_session_id": "26c912c8-0000-4000-8000-000000000002",
+      "agent_name": "planner",
+      "agent_type": "subagent",
+      "state": "Closed",
+      "model": null,
+      "usage": null,
+      "cost_usd": null,
+      "steps": null,
+      "session_dir": "/home/u/.vibe/logs/session/unified/child-53a7ffb2873821edb8e01795",
+      "source": "FilesOnly"
+    },
+    {
+      "session_id": "child-4714a715d5f49c7391895663",
+      "parent_session_id": "26c912c8-0000-4000-8000-000000000002",
+      "root_session_id": "26c912c8-0000-4000-8000-000000000002",
+      "agent_name": "reviewer",
+      "agent_type": "subagent",
+      "state": "Closed",
+      "model": null,
+      "usage": null,
+      "cost_usd": null,
+      "steps": null,
+      "session_dir": "/home/u/.vibe/logs/session/unified/child-4714a715d5f49c7391895663",
+      "source": "FilesOnly"
+    },
+    {
+      "session_id": "child-87d42f5827d3722f769ff42c",
+      "parent_session_id": "26c912c8-0000-4000-8000-000000000002",
+      "root_session_id": "26c912c8-0000-4000-8000-000000000002",
+      "agent_name": "explorer",
+      "agent_type": "subagent",
+      "state": "Closed",
+      "model": null,
+      "usage": null,
+      "cost_usd": null,
+      "steps": null,
+      "session_dir": "/home/u/.vibe/logs/session/unified/child-87d42f5827d3722f769ff42c",
+      "source": "FilesOnly"
+    },
+    {
+      "session_id": "child-6d77ff215952c93c9555a920",
+      "parent_session_id": "26c912c8-0000-4000-8000-000000000002",
+      "root_session_id": "26c912c8-0000-4000-8000-000000000002",
+      "agent_name": "planner",
+      "agent_type": "subagent",
+      "state": "Closed",
+      "model": null,
+      "usage": null,
+      "cost_usd": null,
+      "steps": null,
+      "session_dir": "/home/u/.vibe/logs/session/unified/child-6d77ff215952c93c9555a920",
+      "source": "FilesOnly"
+    },
+    {
+      "session_id": "child-845f381a92c6ea6883a14999",
+      "parent_session_id": "26c912c8-0000-4000-8000-000000000002",
+      "root_session_id": "26c912c8-0000-4000-8000-000000000002",
+      "agent_name": "reviewer",
+      "agent_type": "subagent",
+      "state": "Closed",
+      "model": null,
+      "usage": null,
+      "cost_usd": null,
+      "steps": null,
+      "session_dir": "/home/u/.vibe/logs/session/unified/child-845f381a92c6ea6883a14999",
+      "source": "FilesOnly"
+    },
+    {
+      "session_id": "child-29d43ca6e81d62c98d983181",
+      "parent_session_id": "26c912c8-0000-4000-8000-000000000002",
+      "root_session_id": "26c912c8-0000-4000-8000-000000000002",
+      "agent_name": "explorer",
+      "agent_type": "subagent",
+      "state": "Closed",
+      "model": null,
+      "usage": null,
+      "cost_usd": null,
+      "steps": null,
+      "session_dir": "/home/u/.vibe/logs/session/unified/child-29d43ca6e81d62c98d983181",
+      "source": "FilesOnly"
+    },
+    {
+      "session_id": "child-afbacd57ca5d6e136ce2ac19",
+      "parent_session_id": "26c912c8-0000-4000-8000-000000000002",
+      "root_session_id": "26c912c8-0000-4000-8000-000000000002",
+      "agent_name": "planner",
+      "agent_type": "subagent",
+      "state": "Closed",
+      "model": null,
+      "usage": null,
+      "cost_usd": null,
+      "steps": null,
+      "session_dir": "/home/u/.vibe/logs/session/unified/child-afbacd57ca5d6e136ce2ac19",
+      "source": "FilesOnly"
+    },
+    {
+      "session_id": "child-37abd55df056632a1f62376f",
+      "parent_session_id": "26c912c8-0000-4000-8000-000000000002",
+      "root_session_id": "26c912c8-0000-4000-8000-000000000002",
+      "agent_name": "reviewer",
+      "agent_type": "subagent",
+      "state": "Closed",
+      "model": null,
+      "usage": null,
+      "cost_usd": null,
+      "steps": null,
+      "session_dir": "/home/u/.vibe/logs/session/unified/child-37abd55df056632a1f62376f",
+      "source": "FilesOnly"
+    },
+    {
+      "session_id": "child-a8511015680d05dfcfde21b0",
+      "parent_session_id": "26c912c8-0000-4000-8000-000000000002",
+      "root_session_id": "26c912c8-0000-4000-8000-000000000002",
+      "agent_name": "explorer",
+      "agent_type": "subagent",
+      "state": "Closed",
+      "model": null,
+      "usage": null,
+      "cost_usd": null,
+      "steps": null,
+      "session_dir": "/home/u/.vibe/logs/session/unified/child-a8511015680d05dfcfde21b0",
+      "source": "FilesOnly"
+    },
+    {
+      "session_id": "child-c672aa1dc1fb8348d8837032",
+      "parent_session_id": "26c912c8-0000-4000-8000-000000000002",
+      "root_session_id": "26c912c8-0000-4000-8000-000000000002",
+      "agent_name": "planner",
+      "agent_type": "subagent",
+      "state": "Closed",
+      "model": null,
+      "usage": null,
+      "cost_usd": null,
+      "steps": null,
+      "session_dir": "/home/u/.vibe/logs/session/unified/child-c672aa1dc1fb8348d8837032",
+      "source": "FilesOnly"
+    },
+    {
+      "session_id": "child-5e503eb5766a98b3506f5a69",
+      "parent_session_id": "26c912c8-0000-4000-8000-000000000002",
+      "root_session_id": "26c912c8-0000-4000-8000-000000000002",
+      "agent_name": "reviewer",
+      "agent_type": "subagent",
+      "state": "Closed",
+      "model": null,
+      "usage": null,
+      "cost_usd": null,
+      "steps": null,
+      "session_dir": "/home/u/.vibe/logs/session/unified/child-5e503eb5766a98b3506f5a69",
+      "source": "FilesOnly"
+    },
+    {
+      "session_id": "child-312787354061cf3b7e8715fb",
+      "parent_session_id": "088e4674-0000-4000-8000-000000000003",
+      "root_session_id": "088e4674-0000-4000-8000-000000000003",
+      "agent_name": "explorer",
+      "agent_type": "subagent",
+      "state": "Closed",
+      "model": null,
+      "usage": null,
+      "cost_usd": null,
+      "steps": null,
+      "session_dir": "/home/u/.vibe/logs/session/unified/child-312787354061cf3b7e8715fb",
+      "source": "FilesOnly"
+    },
+    {
+      "session_id": "child-930e9b6c00ccd441c992a2f9",
+      "parent_session_id": "088e4674-0000-4000-8000-000000000003",
+      "root_session_id": "088e4674-0000-4000-8000-000000000003",
+      "agent_name": "planner",
+      "agent_type": "subagent",
+      "state": "Running",
+      "model": null,
+      "usage": null,
+      "cost_usd": null,
+      "steps": null,
+      "session_dir": "/home/u/.vibe/logs/session/unified/child-930e9b6c00ccd441c992a2f9",
+      "source": "FilesOnly"
+    },
+    {
+      "session_id": "child-8d902250cb4df8a0e1c5ce09",
+      "parent_session_id": "088e4674-0000-4000-8000-000000000003",
+      "root_session_id": "088e4674-0000-4000-8000-000000000003",
+      "agent_name": "reviewer",
+      "agent_type": "subagent",
+      "state": "Closed",
+      "model": null,
+      "usage": null,
+      "cost_usd": null,
+      "steps": null,
+      "session_dir": "/home/u/.vibe/logs/session/unified/child-8d902250cb4df8a0e1c5ce09",
+      "source": "FilesOnly"
+    },
+    {
+      "session_id": "child-fc2eb0d27812ccd988d7f99c",
+      "parent_session_id": "088e4674-0000-4000-8000-000000000003",
+      "root_session_id": "088e4674-0000-4000-8000-000000000003",
+      "agent_name": "explorer",
+      "agent_type": "subagent",
+      "state": "Closed",
+      "model": null,
+      "usage": null,
+      "cost_usd": null,
+      "steps": null,
+      "session_dir": "/home/u/.vibe/logs/session/unified/child-fc2eb0d27812ccd988d7f99c",
+      "source": "FilesOnly"
+    },
+    {
+      "session_id": "child-b40ad43f93bc5f4a189a9d6a",
+      "parent_session_id": "088e4674-0000-4000-8000-000000000003",
+      "root_session_id": "088e4674-0000-4000-8000-000000000003",
+      "agent_name": "planner",
+      "agent_type": "subagent",
+      "state": "Closed",
+      "model": null,
+      "usage": null,
+      "cost_usd": null,
+      "steps": null,
+      "session_dir": "/home/u/.vibe/logs/session/unified/child-b40ad43f93bc5f4a189a9d6a",
+      "source": "FilesOnly"
+    },
+    {
+      "session_id": "child-79d2e51cd881a5cd4756a123",
+      "parent_session_id": "088e4674-0000-4000-8000-000000000003",
+      "root_session_id": "088e4674-0000-4000-8000-000000000003",
+      "agent_name": "reviewer",
+      "agent_type": "subagent",
+      "state": "Closed",
+      "model": null,
+      "usage": null,
+      "cost_usd": null,
+      "steps": null,
+      "session_dir": "/home/u/.vibe/logs/session/unified/child-79d2e51cd881a5cd4756a123",
+      "source": "FilesOnly"
+    },
+    {
+      "session_id": "child-aeb0c7c15ffe9e5520301655",
+      "parent_session_id": "088e4674-0000-4000-8000-000000000003",
+      "root_session_id": "088e4674-0000-4000-8000-000000000003",
+      "agent_name": "explorer",
+      "agent_type": "subagent",
+      "state": "Closed",
+      "model": null,
+      "usage": null,
+      "cost_usd": null,
+      "steps": null,
+      "session_dir": "/home/u/.vibe/logs/session/unified/child-aeb0c7c15ffe9e5520301655",
+      "source": "FilesOnly"
+    },
+    {
+      "session_id": "child-24aee827b395353ae55176e3",
+      "parent_session_id": "088e4674-0000-4000-8000-000000000003",
+      "root_session_id": "088e4674-0000-4000-8000-000000000003",
+      "agent_name": "planner",
+      "agent_type": "subagent",
+      "state": "Closed",
+      "model": null,
+      "usage": null,
+      "cost_usd": null,
+      "steps": null,
+      "session_dir": "/home/u/.vibe/logs/session/unified/child-24aee827b395353ae55176e3",
+      "source": "FilesOnly"
+    },
+    {
+      "session_id": "child-7e0e41554e0f248c84be9ad9",
+      "parent_session_id": "088e4674-0000-4000-8000-000000000003",
+      "root_session_id": "088e4674-0000-4000-8000-000000000003",
+      "agent_name": "reviewer",
+      "agent_type": "subagent",
+      "state": "Closed",
+      "model": null,
+      "usage": null,
+      "cost_usd": null,
+      "steps": null,
+      "session_dir": "/home/u/.vibe/logs/session/unified/child-7e0e41554e0f248c84be9ad9",
+      "source": "FilesOnly"
+    },
+    {
+      "session_id": "child-8195b2cecb191f0bb4b7d2b1",
+      "parent_session_id": "088e4674-0000-4000-8000-000000000003",
+      "root_session_id": "088e4674-0000-4000-8000-000000000003",
+      "agent_name": "explorer",
+      "agent_type": "subagent",
+      "state": "Closed",
+      "model": null,
+      "usage": null,
+      "cost_usd": null,
+      "steps": null,
+      "session_dir": "/home/u/.vibe/logs/session/unified/child-8195b2cecb191f0bb4b7d2b1",
+      "source": "FilesOnly"
+    },
+    {
+      "session_id": "child-e9c3550b42479d44882999f4",
+      "parent_session_id": "088e4674-0000-4000-8000-000000000003",
+      "root_session_id": "088e4674-0000-4000-8000-000000000003",
+      "agent_name": "planner",
+      "agent_type": "subagent",
+      "state": "Closed",
+      "model": null,
+      "usage": null,
+      "cost_usd": null,
+      "steps": null,
+      "session_dir": "/home/u/.vibe/logs/session/unified/child-e9c3550b42479d44882999f4",
+      "source": "FilesOnly"
+    },
+    {
+      "session_id": "child-868f680379bc262d4b6f1582",
+      "parent_session_id": "088e4674-0000-4000-8000-000000000003",
+      "root_session_id": "088e4674-0000-4000-8000-000000000003",
+      "agent_name": "reviewer",
+      "agent_type": "subagent",
+      "state": "Closed",
+      "model": null,
+      "usage": null,
+      "cost_usd": null,
+      "steps": null,
+      "session_dir": "/home/u/.vibe/logs/session/unified/child-868f680379bc262d4b6f1582",
+      "source": "FilesOnly"
+    },
+    {
+      "session_id": "child-ea2588535da4e3eed9eed6ed",
+      "parent_session_id": "9c2ed2e8-0000-4000-8000-000000000004",
+      "root_session_id": "9c2ed2e8-0000-4000-8000-000000000004",
+      "agent_name": "explorer",
+      "agent_type": "subagent",
+      "state": "Closed",
+      "model": null,
+      "usage": null,
+      "cost_usd": null,
+      "steps": null,
+      "session_dir": "/home/u/.vibe/logs/session/unified/child-ea2588535da4e3eed9eed6ed",
+      "source": "FilesOnly"
+    },
+    {
+      "session_id": "child-bd04dd378fafc32b227648ae",
+      "parent_session_id": "9c2ed2e8-0000-4000-8000-000000000004",
+      "root_session_id": "9c2ed2e8-0000-4000-8000-000000000004",
+      "agent_name": "planner",
+      "agent_type": "subagent",
+      "state": "Closed",
+      "model": null,
+      "usage": null,
+      "cost_usd": null,
+      "steps": null,
+      "session_dir": "/home/u/.vibe/logs/session/unified/child-bd04dd378fafc32b227648ae",
+      "source": "FilesOnly"
+    },
+    {
+      "session_id": "child-c18c5b71d68137db4fd833af",
+      "parent_session_id": "9c2ed2e8-0000-4000-8000-000000000004",
+      "root_session_id": "9c2ed2e8-0000-4000-8000-000000000004",
+      "agent_name": "reviewer",
+      "agent_type": "subagent",
+      "state": "Closed",
+      "model": null,
+      "usage": null,
+      "cost_usd": null,
+      "steps": null,
+      "session_dir": "/home/u/.vibe/logs/session/unified/child-c18c5b71d68137db4fd833af",
+      "source": "FilesOnly"
+    },
+    {
+      "session_id": "child-a10970f5ef1777e305f90503",
+      "parent_session_id": "9c2ed2e8-0000-4000-8000-000000000004",
+      "root_session_id": "9c2ed2e8-0000-4000-8000-000000000004",
+      "agent_name": "explorer",
+      "agent_type": "subagent",
+      "state": "Closed",
+      "model": null,
+      "usage": null,
+      "cost_usd": null,
+      "steps": null,
+      "session_dir": "/home/u/.vibe/logs/session/unified/child-a10970f5ef1777e305f90503",
+      "source": "FilesOnly"
+    },
+    {
+      "session_id": "child-c91f476a2ab6a1df83d665d1",
+      "parent_session_id": "9c2ed2e8-0000-4000-8000-000000000004",
+      "root_session_id": "9c2ed2e8-0000-4000-8000-000000000004",
+      "agent_name": "planner",
+      "agent_type": "subagent",
+      "state": "Closed",
+      "model": null,
+      "usage": null,
+      "cost_usd": null,
+      "steps": null,
+      "session_dir": "/home/u/.vibe/logs/session/unified/child-c91f476a2ab6a1df83d665d1",
+      "source": "FilesOnly"
+    },
+    {
+      "session_id": "child-22e5ca00454c34ad1ba793f2",
+      "parent_session_id": "9c2ed2e8-0000-4000-8000-000000000004",
+      "root_session_id": "9c2ed2e8-0000-4000-8000-000000000004",
+      "agent_name": "reviewer",
+      "agent_type": "subagent",
+      "state": "Closed",
+      "model": null,
+      "usage": null,
+      "cost_usd": null,
+      "steps": null,
+      "session_dir": "/home/u/.vibe/logs/session/unified/child-22e5ca00454c34ad1ba793f2",
+      "source": "FilesOnly"
+    },
+    {
+      "session_id": "child-e78141424545265df04bfef1",
+      "parent_session_id": "9c2ed2e8-0000-4000-8000-000000000004",
+      "root_session_id": "9c2ed2e8-0000-4000-8000-000000000004",
+      "agent_name": "explorer",
+      "agent_type": "subagent",
+      "state": "Closed",
+      "model": null,
+      "usage": null,
+      "cost_usd": null,
+      "steps": null,
+      "session_dir": "/home/u/.vibe/logs/session/unified/child-e78141424545265df04bfef1",
+      "source": "FilesOnly"
+    },
+    {
+      "session_id": "child-6309517a779176f165b16710",
+      "parent_session_id": "9c2ed2e8-0000-4000-8000-000000000004",
+      "root_session_id": "9c2ed2e8-0000-4000-8000-000000000004",
+      "agent_name": "planner",
+      "agent_type": "subagent",
+      "state": "Closed",
+      "model": null,
+      "usage": null,
+      "cost_usd": null,
+      "steps": null,
+      "session_dir": "/home/u/.vibe/logs/session/unified/child-6309517a779176f165b16710",
+      "source": "FilesOnly"
+    },
+    {
+      "session_id": "child-fc1fb74b8a595d34b73130b9",
+      "parent_session_id": "2db1d5bc-0000-4000-8000-000000000005",
+      "root_session_id": "2db1d5bc-0000-4000-8000-000000000005",
+      "agent_name": "reviewer",
+      "agent_type": "subagent",
+      "state": "Closed",
+      "model": null,
+      "usage": null,
+      "cost_usd": null,
+      "steps": null,
+      "session_dir": "/home/u/.vibe/logs/session/unified/child-fc1fb74b8a595d34b73130b9",
+      "source": "FilesOnly"
+    },
+    {
+      "session_id": "child-1876f1bafa68db0a3da98b15",
+      "parent_session_id": "2db1d5bc-0000-4000-8000-000000000005",
+      "root_session_id": "2db1d5bc-0000-4000-8000-000000000005",
+      "agent_name": "explorer",
+      "agent_type": "subagent",
+      "state": "Closed",
+      "model": null,
+      "usage": null,
+      "cost_usd": null,
+      "steps": null,
+      "session_dir": "/home/u/.vibe/logs/session/unified/child-1876f1bafa68db0a3da98b15",
+      "source": "FilesOnly"
+    },
+    {
+      "session_id": "child-3ed6cf32796d00e3ef39938f",
+      "parent_session_id": "2db1d5bc-0000-4000-8000-000000000005",
+      "root_session_id": "2db1d5bc-0000-4000-8000-000000000005",
+      "agent_name": "planner",
+      "agent_type": "subagent",
+      "state": "Closed",
+      "model": null,
+      "usage": null,
+      "cost_usd": null,
+      "steps": null,
+      "session_dir": "/home/u/.vibe/logs/session/unified/child-3ed6cf32796d00e3ef39938f",
+      "source": "FilesOnly"
+    },
+    {
+      "session_id": "child-a4b4f31e5fc2c8d365bd2996",
+      "parent_session_id": "2db1d5bc-0000-4000-8000-000000000005",
+      "root_session_id": "2db1d5bc-0000-4000-8000-000000000005",
+      "agent_name": "reviewer",
+      "agent_type": "subagent",
+      "state": "Closed",
+      "model": null,
+      "usage": null,
+      "cost_usd": null,
+      "steps": null,
+      "session_dir": "/home/u/.vibe/logs/session/unified/child-a4b4f31e5fc2c8d365bd2996",
+      "source": "FilesOnly"
+    },
+    {
+      "session_id": "child-1d56e3abaf6c0208653d06ee",
+      "parent_session_id": "2db1d5bc-0000-4000-8000-000000000005",
+      "root_session_id": "2db1d5bc-0000-4000-8000-000000000005",
+      "agent_name": "explorer",
+      "agent_type": "subagent",
+      "state": "Closed",
+      "model": null,
+      "usage": null,
+      "cost_usd": null,
+      "steps": null,
+      "session_dir": "/home/u/.vibe/logs/session/unified/child-1d56e3abaf6c0208653d06ee",
+      "source": "FilesOnly"
+    },
+    {
+      "session_id": "child-2494fc9d34a2da2ea1a98f44",
+      "parent_session_id": "2db1d5bc-0000-4000-8000-000000000005",
+      "root_session_id": "2db1d5bc-0000-4000-8000-000000000005",
+      "agent_name": "planner",
+      "agent_type": "subagent",
+      "state": "Closed",
+      "model": null,
+      "usage": null,
+      "cost_usd": null,
+      "steps": null,
+      "session_dir": "/home/u/.vibe/logs/session/unified/child-2494fc9d34a2da2ea1a98f44",
+      "source": "FilesOnly"
+    },
+    {
+      "session_id": "child-e58274c6d9766c00725ab404",
+      "parent_session_id": "c5ceae86-0000-4000-8000-000000000006",
+      "root_session_id": "c5ceae86-0000-4000-8000-000000000006",
+      "agent_name": "reviewer",
+      "agent_type": "subagent",
+      "state": "Closed",
+      "model": null,
+      "usage": null,
+      "cost_usd": null,
+      "steps": null,
+      "session_dir": "/home/u/.vibe/logs/session/unified/child-e58274c6d9766c00725ab404",
+      "source": "FilesOnly"
+    },
+    {
+      "session_id": "child-b5e84ac36dce6fb5b6470a31",
+      "parent_session_id": "c5ceae86-0000-4000-8000-000000000006",
+      "root_session_id": "c5ceae86-0000-4000-8000-000000000006",
+      "agent_name": "explorer",
+      "agent_type": "subagent",
+      "state": "Closed",
+      "model": null,
+      "usage": null,
+      "cost_usd": null,
+      "steps": null,
+      "session_dir": "/home/u/.vibe/logs/session/unified/child-b5e84ac36dce6fb5b6470a31",
+      "source": "FilesOnly"
+    },
+    {
+      "session_id": "child-4614866b3533d220572f461a",
+      "parent_session_id": "c5ceae86-0000-4000-8000-000000000006",
+      "root_session_id": "c5ceae86-0000-4000-8000-000000000006",
+      "agent_name": "planner",
+      "agent_type": "subagent",
+      "state": "Closed",
+      "model": null,
+      "usage": null,
+      "cost_usd": null,
+      "steps": null,
+      "session_dir": "/home/u/.vibe/logs/session/unified/child-4614866b3533d220572f461a",
+      "source": "FilesOnly"
+    },
+    {
+      "session_id": "child-c553ffb85cc191f56c5c27b4",
+      "parent_session_id": "aec04b93-0000-4000-8000-000000000007",
+      "root_session_id": "aec04b93-0000-4000-8000-000000000007",
+      "agent_name": "reviewer",
+      "agent_type": "subagent",
+      "state": "Closed",
+      "model": null,
+      "usage": null,
+      "cost_usd": null,
+      "steps": null,
+      "session_dir": "/home/u/.vibe/logs/session/unified/child-c553ffb85cc191f56c5c27b4",
+      "source": "FilesOnly"
+    },
+    {
+      "session_id": "child-89d4ba217161646dd454db68",
+      "parent_session_id": "aec04b93-0000-4000-8000-000000000007",
+      "root_session_id": "aec04b93-0000-4000-8000-000000000007",
+      "agent_name": "explorer",
+      "agent_type": "subagent",
+      "state": "Closed",
+      "model": null,
+      "usage": null,
+      "cost_usd": null,
+      "steps": null,
+      "session_dir": "/home/u/.vibe/logs/session/unified/child-89d4ba217161646dd454db68",
+      "source": "FilesOnly"
+    },
+    {
+      "session_id": "child-2b40c93950351b66345becd5",
+      "parent_session_id": "7c8507cf-0000-4000-8000-000000000008",
+      "root_session_id": "7c8507cf-0000-4000-8000-000000000008",
+      "agent_name": "planner",
+      "agent_type": "subagent",
+      "state": "Closed",
+      "model": null,
+      "usage": null,
+      "cost_usd": null,
+      "steps": null,
+      "session_dir": "/home/u/.vibe/logs/session/unified/child-2b40c93950351b66345becd5",
+      "source": "FilesOnly"
+    }
+  ],
+  "tabs": [
+    {
+      "id": 0,
+      "session_id": "73b1ba0d-0000-4000-8000-000000000001",
+      "kind": "Terminal",
+      "title": "Терминал",
+      "closeable": false
+    },
+    {
+      "id": 1,
+      "session_id": "73b1ba0d-0000-4000-8000-000000000001",
+      "kind": "Subagents",
+      "title": "Вложения",
+      "closeable": true
+    },
+    {
+      "id": 2,
+      "session_id": "26c912c8-0000-4000-8000-000000000002",
+      "kind": "Terminal",
+      "title": "Терминал",
+      "closeable": false
+    },
+    {
+      "id": 3,
+      "session_id": "088e4674-0000-4000-8000-000000000003",
+      "kind": "Terminal",
+      "title": "Терминал",
+      "closeable": false
+    },
+    {
+      "id": 4,
+      "session_id": "9c2ed2e8-0000-4000-8000-000000000004",
+      "kind": "Terminal",
+      "title": "Терминал",
+      "closeable": false
+    },
+    {
+      "id": 5,
+      "session_id": "2db1d5bc-0000-4000-8000-000000000005",
+      "kind": "Terminal",
+      "title": "Терминал",
+      "closeable": false
+    },
+    {
+      "id": 6,
+      "session_id": "c5ceae86-0000-4000-8000-000000000006",
+      "kind": "Terminal",
+      "title": "Терминал",
+      "closeable": false
+    },
+    {
+      "id": 7,
+      "session_id": "aec04b93-0000-4000-8000-000000000007",
+      "kind": "Terminal",
+      "title": "Терминал",
+      "closeable": false
+    },
+    {
+      "id": 8,
+      "session_id": "7c8507cf-0000-4000-8000-000000000008",
+      "kind": "Terminal",
+      "title": "Терминал",
+      "closeable": false
+    },
+    {
+      "id": 9,
+      "session_id": "783b404b-0000-4000-8000-000000000009",
+      "kind": "Terminal",
+      "title": "Терминал",
+      "closeable": false
+    },
+    {
+      "id": 10,
+      "session_id": "8bf3338a-0000-4000-8000-000000000010",
+      "kind": "Terminal",
+      "title": "Терминал",
+      "closeable": false
+    }
+  ],
+  "layouts": [
+    {
+      "session_id": "73b1ba0d-0000-4000-8000-000000000001",
+      "root": {
+        "Split": {
+          "dir": "Horizontal",
+          "ratio": 0.5,
+          "first": {
+            "Leaf": {
+              "pane": {
+                "tab": 0,
+                "leaf": 0
+              }
+            }
+          },
+          "second": {
+            "Leaf": {
+              "pane": {
+                "tab": 0,
+                "leaf": 1
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "session_id": "26c912c8-0000-4000-8000-000000000002",
+      "root": {
+        "Leaf": {
+          "pane": {
+            "tab": 2,
+            "leaf": 0
+          }
+        }
+      }
+    },
+    {
+      "session_id": "088e4674-0000-4000-8000-000000000003",
+      "root": {
+        "Leaf": {
+          "pane": {
+            "tab": 3,
+            "leaf": 0
+          }
+        }
+      }
+    },
+    {
+      "session_id": "9c2ed2e8-0000-4000-8000-000000000004",
+      "root": {
+        "Leaf": {
+          "pane": {
+            "tab": 4,
+            "leaf": 0
+          }
+        }
+      }
+    },
+    {
+      "session_id": "2db1d5bc-0000-4000-8000-000000000005",
+      "root": {
+        "Leaf": {
+          "pane": {
+            "tab": 5,
+            "leaf": 0
+          }
+        }
+      }
+    },
+    {
+      "session_id": "c5ceae86-0000-4000-8000-000000000006",
+      "root": {
+        "Leaf": {
+          "pane": {
+            "tab": 6,
+            "leaf": 0
+          }
+        }
+      }
+    },
+    {
+      "session_id": "aec04b93-0000-4000-8000-000000000007",
+      "root": {
+        "Leaf": {
+          "pane": {
+            "tab": 7,
+            "leaf": 0
+          }
+        }
+      }
+    },
+    {
+      "session_id": "7c8507cf-0000-4000-8000-000000000008",
+      "root": {
+        "Leaf": {
+          "pane": {
+            "tab": 8,
+            "leaf": 0
+          }
+        }
+      }
+    },
+    {
+      "session_id": "783b404b-0000-4000-8000-000000000009",
+      "root": {
+        "Leaf": {
+          "pane": {
+            "tab": 9,
+            "leaf": 0
+          }
+        }
+      }
+    },
+    {
+      "session_id": "8bf3338a-0000-4000-8000-000000000010",
+      "root": {
+        "Leaf": {
+          "pane": {
+            "tab": 10,
+            "leaf": 0
+          }
+        }
+      }
+    }
+  ],
+  "health": {
+    "daemon": {
+      "Ready": {
+        "pid": 4242,
+        "panes": 2
+      }
+    },
+    "rpc": {
+      "Ready": {
+        "server_version": "3.2.0"
+      }
+    },
+    "warnings": []
+  }
+}

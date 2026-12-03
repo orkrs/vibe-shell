@@ -1,0 +1,423 @@
+<!doctype html>
+<html lang="ru" data-default-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>vibe-shell · сплит панелей (макет)</title>
+    <!-- тема ставится ДО первой отрисовки: иначе переходы 120ms показывают смешанные цвета -->
+    <script>
+      (function () {
+        var d = document.documentElement;
+        var t;
+        try { t = window.localStorage.getItem('vs-mock-theme'); } catch (e) {}
+        t = t || d.dataset.defaultTheme || 'dark';
+        if (t === 'dark') d.classList.add('dark');
+      })();
+    </script>
+    <link rel="stylesheet" href="assets/tokens.css" />
+    <link rel="stylesheet" href="assets/base.css" />
+    <link rel="stylesheet" href="assets/components.css" />
+    <link rel="stylesheet" href="assets/terminal.css" />
+    <link rel="stylesheet" href="assets/screens.css" />
+  </head>
+  <body>
+    <div class="app">
+      <!-- ═══ Сайдбар: журнал учёта ═══════════════════════════════ -->
+      <aside class="sidebar">
+        <div class="sidebar__head">
+          <div class="brand">
+            <img class="brand__logo" src="assets/logo.svg" alt="" width="21" height="15" />
+            <span class="brand__name">vibe-shell</span>
+          </div>
+          <span class="sidebar__spacer"></span>
+          <button class="iconbtn" type="button" data-search-toggle aria-expanded="false" title="Поиск по сессиям — Mod+F" aria-label="Поиск по сессиям">
+            <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
+              <g fill="none" stroke="currentColor" stroke-width="1.4">
+                <circle cx="5" cy="5" r="3.6" /><path d="M7.8 7.8 11 11" />
+              </g>
+            </svg>
+          </button>
+          <button class="iconbtn" type="button" data-palette-open title="Палитра команд" aria-label="Палитра команд">
+            <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
+              <g fill="currentColor">
+                <rect x="0" y="0" width="3" height="3" /><rect x="6" y="0" width="3" height="3" />
+                <rect x="3" y="3" width="3" height="3" /><rect x="9" y="3" width="3" height="3" />
+                <rect x="0" y="6" width="3" height="3" /><rect x="6" y="6" width="3" height="3" />
+                <rect x="3" y="9" width="3" height="3" />
+              </g>
+            </svg>
+          </button>
+          <button class="iconbtn" type="button" data-theme-toggle aria-pressed="true" aria-label="Светлая тема" title="Светлая тема">
+            <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" data-icon-dark hidden>
+              <path fill="currentColor" d="M6 0h1.2v2.2H6zM6 9.8h1.2V12H6zM0 6h2.2v1.2H0zM9.8 6H12v1.2H9.8zM2 2l.9-.9 1.5 1.5-.9.9zM7.6 7.6l.9-.9 1.5 1.5-.9.9zM2 10l1.5-1.5.9.9L2.9 11zM7.6 4.4l1.5-1.5.9.9L8.5 5.3z" />
+              <rect x="4" y="4" width="4" height="4" fill="currentColor" />
+            </svg>
+            <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" data-icon-light>
+              <path fill="currentColor" d="M7.4 1.2A4.6 4.6 0 1 0 10.8 8 5.2 5.2 0 0 1 7.4 1.2z" />
+            </svg>
+          </button>
+        </div>
+
+        <div class="sidebar__search" hidden>
+          <label class="search">
+            <span class="search__icon">
+              <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
+                <g fill="none" stroke="currentColor" stroke-width="1.4">
+                  <circle cx="5" cy="5" r="3.6" /><path d="M7.8 7.8 11 11" />
+                </g>
+              </svg>
+            </span>
+            <span class="sr">Поиск по сессиям</span>
+            <input class="search__input" type="search" placeholder="Поиск по сессиям…" />
+            <kbd class="kbd search__kbd">Mod+F</kbd>
+          </label>
+        </div>
+
+        <!-- ═══ Дерево: проект → сессии → вложения ═════════════════ -->
+        <!-- ═══ Разделы приложения: не сессии, а постоянные экраны ══ -->
+        <nav class="nav" aria-label="Разделы">
+          <button class="nav__item" type="button" data-palette-open title="Приложения — палитра с разделом «приложения»">
+            <span class="nav__icon" aria-hidden="true">
+              <svg width="12" height="12" viewBox="0 0 12 12"><g fill="none" stroke="currentColor" stroke-width="1.2"><rect x="1.2" y="1.2" width="3.8" height="3.8" /><rect x="7" y="1.2" width="3.8" height="3.8" /><rect x="1.2" y="7" width="3.8" height="3.8" /><rect x="7" y="7" width="3.8" height="3.8" /></g></svg>
+            </span>
+            <span class="nav__label">Приложения</span>
+          </button>
+          <button class="nav__item" type="button" data-palette-open title="Контекст — знания, правила, подключённые источники">
+            <span class="nav__icon" aria-hidden="true">
+              <svg width="12" height="12" viewBox="0 0 12 12"><g fill="none" stroke="currentColor" stroke-width="1.2"><path d="M2.2 1.2h6.2l1.4 1.4v8.2H2.2z" /><path d="M4 4.2h4M4 6.2h4M4 8.2h2.4" /></g></svg>
+            </span>
+            <span class="nav__label">Контекст</span>
+          </button>
+          <a class="nav__item" href="scheduled.html" title="Расписание — задачи по cron, отложенные и повторяющиеся">
+            <span class="nav__icon" aria-hidden="true">
+              <svg width="12" height="12" viewBox="0 0 12 12"><g fill="none" stroke="currentColor" stroke-width="1.2"><circle cx="6" cy="6" r="4.8" /><path d="M6 3.1v3.1l2.1 1.3" /></g></svg>
+            </span>
+            <span class="nav__label">Расписание</span>
+          </a>
+        </nav>
+
+        <div class="tree" role="tree" aria-label="Проекты и сессии">
+
+          <!-- проект 1 -->
+          <button class="node node--project" role="treeitem" aria-expanded="true" aria-level="1" title="/home/user/project" data-for="p-project">
+            <span class="caret" aria-hidden="true">
+              <svg width="8" height="8" viewBox="0 0 8 8"><path fill="currentColor" d="M2 1h1v1h1v1h1v1h1v1H5v1H4v1H3V7H2z" /></svg>
+            </span>
+            <span class="pin" aria-hidden="true"></span>
+            <span class="node__name trunc">/home/user/project</span>
+            <span class="badge badge--running"><span class="badge__n">1</span> работает</span>
+            <span class="badge badge--ghost"><span class="badge__n">5</span></span>
+          </button>
+
+          <div class="tree__group" id="p-project" role="group">
+            <div class="tree__grouphead"><span>сегодня</span><span class="tree__grouphead-n">2</span></div>
+            <button class="node node--session is-open" role="treeitem" aria-level="2" aria-selected="true">
+              <span class="mk mk--running" role="img" aria-label="работает"></span>
+              <span class="node__title"><span class="trunc">Короткая задача для проверки превью</span></span>
+              <span class="node__slot"><span class="pin" aria-hidden="true"></span><span class="badge badge--ghost"><span class="badge__n">48</span></span></span>
+              <span class="node__meta">
+                <span>deepseek-v4.1</span><span class="sep">·</span>
+                <span class="mono">78.4M t</span><span class="sep">·</span>
+                <span class="mono">18:13</span>
+              </span>
+            </button>
+
+            <button class="node node--child" role="treeitem" aria-level="3">
+              <span class="mk mk--done" role="img" aria-label="готово"></span>
+              <span class="node__name">scout-apps</span>
+              <span class="node__state">done</span>
+              <span class="node__num">51 240 t</span>
+            </button>
+            <button class="node node--child" role="treeitem" aria-level="3">
+              <span class="mk mk--running" role="img" aria-label="работает"></span>
+              <span class="node__name">coder-check</span>
+              <span class="node__state">running</span>
+              <span class="node__num">78 403 t</span>
+            </button>
+            <button class="node node--child is-failed" role="treeitem" aria-level="3">
+              <span class="mk mk--failed" role="img" aria-label="упало"></span>
+              <span class="node__name">reviewer-1</span>
+              <span class="node__state">failed</span>
+              <span class="node__num">9 667 t</span>
+            </button>
+            <button class="node node--child" role="treeitem" aria-level="3">
+              <span class="mk mk--waiting" role="img" aria-label="ждёт ответа"></span>
+              <span class="node__name">planner-check</span>
+              <span class="node__state">waiting</span>
+              <span class="node__num">58 539 t</span>
+            </button>
+            <button class="node node--child ctx-row--more" role="treeitem" aria-level="3">
+              <span class="node__name">показать ещё 44…</span>
+            </button>
+
+            <button class="node node--session is-selected" role="treeitem" aria-level="2" aria-selected="false">
+              <span class="mk mk--failed" role="img" aria-label="упал"></span>
+              <span class="node__title"><span class="trunc">Дерево папок и сессий для фикстуры</span></span>
+              <span class="node__slot"><span class="pin" aria-hidden="true"></span></span>
+              <span class="node__meta">
+                <span class="mono">5.9M t</span><span class="sep">·</span>
+                <span class="dim">упал: Демонстрационная ошибка: провайдер вернул ошибку</span><span class="sep">·</span>
+                <span class="mono">14:13</span>
+              </span>
+            </button>
+
+            <div class="tree__grouphead"><span>вчера</span><span class="tree__grouphead-n">3</span></div>
+            <button class="node node--session" role="treeitem" aria-level="2">
+              <span class="mk mk--idle" role="img" aria-label="простой"></span>
+              <span class="node__title"><span class="trunc">Короткая задача для проверки превью</span></span>
+              <span class="node__slot"></span>
+              <span class="node__meta">
+                <span>mistral-large-4</span><span class="sep">·</span>
+                <span class="mono">8.7k t</span><span class="sep">·</span>
+                <span class="mono">21:05</span>
+              </span>
+            </button>
+
+            <button class="node node--session" role="treeitem" aria-level="2">
+              <span class="mk mk--idle" role="img" aria-label="простой"></span>
+              <span class="node__title"><span class="trunc">Разобрать формат listing-summary</span></span>
+              <span class="node__slot"></span>
+              <span class="node__meta">
+                <span>mistral-large-4</span><span class="sep">·</span>
+                <span class="mono">8.7k t</span><span class="sep">·</span>
+                <span class="mono">21:05</span>
+              </span>
+            </button>
+            <button class="node node--session" role="treeitem" aria-level="2">
+              <span class="mk mk--failed" role="img" aria-label="упал"></span>
+              <span class="node__title"><span class="trunc">Дерево папок и сессий для фикстуры</span></span>
+              <span class="node__slot"></span>
+              <span class="node__meta">
+                <span>mistral-large-4</span><span class="sep">·</span>
+                <span class="mono">9.6k t</span><span class="sep">·</span>
+                <span class="mono">21:00</span>
+              </span>
+            </button>
+
+          </div>
+
+          <!-- проект 2 -->
+          <button class="node node--project" role="treeitem" aria-expanded="true" aria-level="1" title="/home/user/project-2" data-for="p-project-2">
+            <span class="caret" aria-hidden="true">
+              <svg width="8" height="8" viewBox="0 0 8 8"><path fill="currentColor" d="M2 1h1v1h1v1h1v1h1v1H5v1H4v1H3V7H2z" /></svg>
+            </span>
+            <span class="node__name trunc">/home/user/project-2</span>
+            <span class="badge badge--running"><span class="badge__n">1</span> работает</span>
+            <span class="badge badge--ghost"><span class="badge__n">2</span></span>
+          </button>
+
+          <div class="tree__group" id="p-project-2" role="group">
+            <button class="node node--session" role="treeitem" aria-level="2">
+              <span class="mk mk--running" role="img" aria-label="работает"></span>
+              <span class="node__title"><span class="trunc">Карточка сессии и счётчики папок</span></span>
+              <span class="node__slot"></span>
+              <span class="node__meta">
+                <span>deepseek-v4.1</span><span class="sep">·</span>
+                <span>deepseek-v4.1</span><span class="sep">·</span>
+                <span class="mono">58.5M t</span><span class="sep">·</span>
+                <span class="mono">18:13</span>
+              </span>
+            </button>
+            <button class="node node--session" role="treeitem" aria-level="2">
+              <span class="mk mk--idle" role="img" aria-label="простой"></span>
+              <span class="node__title"><span class="trunc">Карточка сессии и счётчики папок</span></span>
+              <span class="node__slot"></span>
+              <span class="node__meta">
+                <span class="muted">модель Н/Д</span><span class="sep">·</span>
+                <span class="muted">токены Н/Д</span><span class="sep">·</span>
+                <span class="mono">12:27</span>
+              </span>
+            </button>
+          </div>
+
+          <!-- проект 3 -->
+          <button class="node node--project" role="treeitem" aria-expanded="true" aria-level="1" title="/home/user/project-3" data-for="p-project-3">
+            <span class="caret" aria-hidden="true">
+              <svg width="8" height="8" viewBox="0 0 8 8"><path fill="currentColor" d="M2 1h1v1h1v1h1v1h1v1H5v1H4v1H3V7H2z" /></svg>
+            </span>
+            <span class="node__name trunc">/home/user/project-3</span>
+            <span class="badge badge--running"><span class="badge__n">1</span> работает</span>
+            <span class="badge badge--ghost"><span class="badge__n">1</span></span>
+          </button>
+          <div class="tree__group" id="p-project-3" role="group">
+            <button class="node node--session is-open" role="treeitem" aria-level="2" aria-selected="false">
+              <span class="mk mk--running" role="img" aria-label="работает"></span>
+              <span class="node__title"><span class="trunc">Разобрать формат listing-summary</span></span>
+              <span class="node__slot"><span class="badge badge--ghost"><span class="badge__n">2</span> панели</span></span>
+              <span class="node__meta">
+                <span>deepseek-v4-1-flash-1017</span><span class="sep">·</span>
+                <span class="mono">7.7M t</span><span class="sep">·</span>
+                <span class="mono">18:13</span><span class="sep">·</span>
+                <span class="mono">003c0989</span>
+              </span>
+            </button>
+          </div>
+
+          <!-- проект 4 -->
+          <button class="node node--project" role="treeitem" aria-expanded="false" aria-level="1" title="/tmp" data-for="p-tmp">
+            <span class="caret" aria-hidden="true">
+              <svg width="8" height="8" viewBox="0 0 8 8"><path fill="currentColor" d="M2 1h1v1h1v1h1v1h1v1H5v1H4v1H3V7H2z" /></svg>
+            </span>
+            <span class="node__name trunc">/tmp</span>
+            <span class="badge badge--ghost"><span class="badge__n">2</span></span>
+          </button>
+          <div class="tree__group" id="p-tmp" role="group" hidden>
+            <button class="node node--session" role="treeitem" aria-level="2">
+              <span class="mk mk--unknown" role="img" aria-label="статус неизвестен"></span>
+              <span class="node__title"><span class="trunc">Карточка сессии и счётчики папок</span></span>
+              <span class="node__slot"></span>
+              <span class="node__meta">
+                <span class="muted" title="поля нет в файлах сессии">Н/Д</span><span class="sep">·</span>
+                <span class="mono">15:30</span>
+              </span>
+            </button>
+            <button class="node node--session" role="treeitem" aria-level="2">
+              <span class="mk mk--unknown" role="img" aria-label="статус неизвестен"></span>
+              <span class="node__title"><span class="trunc">Карточка сессии и счётчики папок</span></span>
+              <span class="node__slot"></span>
+              <span class="node__meta">
+                <span class="muted" title="поля нет в файлах сессии">Н/Д</span><span class="sep">·</span>
+                <span class="mono">15:31</span>
+              </span>
+            </button>
+          </div>
+
+          <!-- проект 5 -->
+          <button class="node node--project" role="treeitem" aria-expanded="false" aria-level="1" title="/home/user/project-4" data-for="p-project-4">
+            <span class="caret" aria-hidden="true">
+              <svg width="8" height="8" viewBox="0 0 8 8"><path fill="currentColor" d="M2 1h1v1h1v1h1v1h1v1H5v1H4v1H3V7H2z" /></svg>
+            </span>
+            <span class="node__name trunc">/home/user/project-4</span>
+            <span class="badge badge--ghost"><span class="badge__n">1</span></span>
+          </button>
+          <div class="tree__group" id="p-project-4" role="group" hidden>
+            <button class="node node--session" role="treeitem" aria-level="2">
+              <span class="mk mk--idle mk--heuristic" role="img" aria-label="простой, статус по эвристике"></span>
+              <span class="node__title"><span class="trunc">Рефакторинг загрузчика конфига</span></span>
+              <span class="node__slot"></span>
+              <span class="node__meta">
+                <span>mistral-large-4</span><span class="sep">·</span>
+                <span class="mono">1.28M t</span><span class="sep">·</span>
+                <span class="mono">11:40</span><span class="sep">·</span>
+                <span class="dim">эвристика</span>
+              </span>
+            </button>
+          </div>
+
+          <div class="tree__section">
+            <span>только чтение ~/.vibe</span>
+          </div>
+        </div>
+      </aside>
+
+      <!-- ═══ Рабочая область ════════════════════════════════════ -->
+      <main class="workspace">
+        <!-- ═══ Сплит ratio 0.38: две независимые живые панели (И5) ═══ -->
+        <div class="split split--vertical">
+
+          <!-- ─── панель t7:0 · сессия 9f34915b (/home/user/project) ─── -->
+          <section class="pane split__pane split__pane--top pane--focused" aria-label="Панель t7:0 — сессия 9f34915b">
+            <div class="tabs" role="tablist" aria-label="Вкладки панели t7:0 — сессия 9f34915b">
+              <button class="tab tab--active" role="tab" aria-selected="true" title="Панель t7:0 · терминал сессии 9f34915b — панель в фокусе">
+                <span class="tab__label">9f34915b</span>
+                <span class="tab__close" aria-hidden="true" title="Закрыть вкладку — сессия продолжится" aria-label="Закрыть вкладку"><svg width="8" height="8" viewBox="0 0 8 8" aria-hidden="true"><path fill="currentColor" d="M1 1h1v1h1v1h1V2h1V1h1v1H6v1H5v1h1v1h1v1H6V6H5V5H4v1H3v1H1V6h1V5h1V4H2V3H1z" /></svg></span>
+              </button>
+              <button class="tab" role="tab" aria-selected="false" title="Панель t7:0 · История — представление, а не процесс (И1)">
+                <span class="tab__icon" aria-hidden="true"><svg width="10" height="10" viewBox="0 0 10 10"><g fill="currentColor"><rect x="1" y="1" width="8" height="1"/><rect x="1" y="3" width="8" height="1"/><rect x="1" y="5" width="8" height="1"/><rect x="1" y="7" width="5" height="1"/></g></svg></span>
+                <span class="tab__label">История</span>
+              </button>
+              <div class="tabs__tail">
+                <span class="mono dim" title="PaneId панели: сплит t7, первый ребёнок">t7:0</span>
+                <span class="mono dim" title="Доля высоты верхней панели растянута до 0.38">ratio 0.38</span>
+                <button class="iconbtn" type="button" data-palette-open title="Палитра команд — Mod+K" aria-label="Палитра команд">
+                  <kbd class="kbd">K</kbd>
+                </button>
+              </div>
+            </div>
+            <div class="pane__body">
+              <div class="term" aria-label="Терминал сессии 9f34915b — имитация TUI">
+                <pre class="term__screen">
+<span class="term__line term__title">&gt;&gt; Vibe <span class="term__facts">deepseek-v4-1-flash-1017 · reasoning high · accept edits</span></span><span class="term__line term__rule">──────────────────────────────────────────────────</span><span class="term__line term__dim">Initializing… панель t7:0, сессия 9f34915b, лиза pid 999999</span><span class="term__line"></span><span class="term__line term__user">собери дерево папок и сессий для фикстуры</span><span class="term__line term__child">scout-structure · done · 34 679 t · $0.012</span><span class="term__line term__child">scout-apps · done · 51 240 t · $0.019</span><span class="term__line term__ok">✓ Изменён файл <span class="term__path">crates/vs-store/src/tree.rs</span> (+42 −8)</span><span class="term__line term__warn">⣾ Работаю: дочитываю listing-summary по 5 проектам…</span><span class="term__line term__dim">  прочитано 5 проектов, 12 сессий, 48 вложений</span><span class="term__line"></span><span class="term__line term__input">сравни с панелью t7:1 — там вторая сессия<span class="cursor" aria-hidden="true"></span></span><span class="term__line term__status">accept edits · контекст 132k/1M (13%) · кэш 62% · <span class="term__spin">⣾</span> working</span>
+</pre>
+              </div>
+            </div>
+          </section>
+
+          <!-- ─── дивайдер: 4px, hover — оранжевая полоса ─── -->
+          <div class="split__divider" role="separator" aria-orientation="horizontal" tabindex="0"
+               aria-label="Пропорция панелей 0.38 — потяните мышью или стрелками" title="Пропорция панелей: 0.38"></div>
+
+          <!-- ─── панель t7:1 · сессия 003c0989 (/home/user/project-3) ─── -->
+          <section class="pane split__pane split__pane--bottom" aria-label="Панель t7:1 — сессия 003c0989">
+            <div class="tabs" role="tablist" aria-label="Вкладки панели t7:1 — сессия 003c0989">
+              <button class="tab tab--active" role="tab" aria-selected="true" title="Панель t7:1 · терминал сессии 003c0989 — своя лиза">
+                <span class="tab__label">003c0989</span>
+                <span class="tab__close" aria-hidden="true" title="Закрыть вкладку — сессия продолжится" aria-label="Закрыть вкладку"><svg width="8" height="8" viewBox="0 0 8 8" aria-hidden="true"><path fill="currentColor" d="M1 1h1v1h1v1h1V2h1V1h1v1H6v1H5v1h1v1h1v1H6V6H5V5H4v1H3v1H1V6h1V5h1V4H2V3H1z" /></svg></span>
+              </button>
+              <button class="tab" role="tab" aria-selected="false" title="Панель t7:1 · Одобрения — представление, а не процесс (И1)">
+                <span class="tab__icon" aria-hidden="true"><svg width="10" height="10" viewBox="0 0 10 10"><g fill="currentColor"><rect x="1" y="1" width="6" height="1"/><rect x="1" y="3" width="8" height="1"/><rect x="1" y="5" width="8" height="1"/><rect x="1" y="7" width="3" height="1"/></g></svg></span>
+                <span class="tab__label">Одобрения</span>
+              </button>
+              <div class="tabs__tail">
+                <span class="mono dim" title="PaneId панели: второй ребёнок сплита t7">t7:1</span>
+              </div>
+            </div>
+            <div class="pane__body">
+              <div class="term" aria-label="Терминал сессии 003c0989 — имитация TUI">
+                <pre class="term__screen">
+<span class="term__line term__title">&gt;&gt; Vibe <span class="term__facts">deepseek-v4-1-flash-1017 · reasoning high · auto-approve</span></span><span class="term__line term__rule">──────────────────────────────────────────────────</span><span class="term__line term__dim">Initializing… панель t7:1, сессия 003c0989, лиза pid 100000</span><span class="term__line"></span><span class="term__line term__user">разбери формат listing-summary.json</span><span class="term__line">Структура: schemaVersion, sessionId, title, preview, model, tokenUsage, contextUsage, createdAt…</span><span class="term__line">всего 14 полей, 3 из них в фикстуре — null</span><span class="term__line term__ok">✓ Разобран <span class="term__path">example/listing-summary.json</span>: title = null</span><span class="term__line term__dim">  titleSource: "auto" → оболочка показывает preview, а не пустую строку</span><span class="term__line"></span><span class="term__line term__user">что делать с contextUsage?</span><span class="term__line">contextUsage.totalTokens = 161 209 из 1 048 576 (16%) — прогресс в статус-строке панели.</span><span class="term__line term__warn">⣾ Работаю: пишу <span class="term__path">docs/04-session-card.md</span> — раздел «Карточка сессии»</span><span class="term__line term__dim">  проверка: 14 полей, ни одного выдуманного, Н/Д подписаны явно</span><span class="term__line"></span><span class="term__line term__ok">✓ Вторая лиза занята, деградаций нет; обе панели живут независимо</span><span class="term__line"></span><span class="term__line term__input">покажи, как выглядит пустой preview<span class="cursor" aria-hidden="true"></span></span><span class="term__line term__status">auto-approve · контекст 161k/1M (16%) · кэш 41% · <span class="term__spin">⣾</span> working</span>
+</pre>
+              </div>
+            </div>
+          </section>
+
+        </div>
+      </main>
+
+      <!-- ═══ Статусбар ══════════════════════════════════════════ -->
+      <footer class="statusbar">
+        <span class="statusbar__seg">
+          <span class="statusbar__key">демон:</span>
+          <span>ready</span>
+          <span class="mono">pid 999999</span>
+        </span>
+        <span class="statusbar__seg">
+          <span class="statusbar__key">rpc:</span>
+          <span>ready</span>
+          <span class="mono">v1.2</span>
+        </span>
+        <span class="statusbar__seg">
+          <span class="statusbar__key">режим:</span>
+          <span class="mono">accept edits</span>
+        </span>
+        <span class="statusbar__seg statusbar__seg--accent">
+          <span class="mk mk--running" aria-hidden="true"></span>
+          <span>3 работают</span>
+        </span>
+        <span class="statusbar__seg">
+          <span class="statusbar__key">панелей:</span>
+          <span class="mono">2</span>
+          <span class="sep">·</span>
+          <span class="dim">t7:0 + t7:1</span>
+        </span>
+        <span class="statusbar__seg statusbar__grow">
+          <span class="mono">deepseek-v4-1-flash-1017</span>
+          <span class="sep">·</span>
+          <span class="mono">78.4M t</span>
+          <span class="sep">·</span>
+          <span>кэш <span class="mono">62%</span></span>
+        </span>
+        <span class="statusbar__seg">
+          <span class="statusbar__key">лиз:</span>
+          <span class="mono">pid 999999</span>
+        </span>
+        <span class="statusbar__seg">
+          <span class="statusbar__key">снимок:</span>
+          <span class="mono">18:13:07</span>
+        </span>
+      </footer>
+    </div>
+
+    <script src="assets/theme.js"></script>
+  </body>
+</html>

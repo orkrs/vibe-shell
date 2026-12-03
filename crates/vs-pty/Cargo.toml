@@ -1,0 +1,12 @@
+[package]
+name = "vs-pty"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+# контракт §4.4: мост `PtySpec` → `PtyConfig` (см. `PtyConfig::from_spec`)
+vs-model.workspace = true
+thiserror.workspace = true
+nix.workspace = true
+libc.workspace = true

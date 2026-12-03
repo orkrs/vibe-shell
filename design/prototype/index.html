@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="ru" data-default-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>vibe-shell · макет v1 — галерея экранов</title>
+    <!-- тема ставится ДО первой отрисовки: иначе переходы 120ms показывают смешанные цвета -->
+    <script>
+      (function () {
+        var d = document.documentElement;
+        var t;
+        try { t = window.localStorage.getItem('vs-mock-theme'); } catch (e) {}
+        t = t || d.dataset.defaultTheme || 'dark';
+        if (t === 'dark') d.classList.add('dark');
+      })();
+    </script>
+    <link rel="stylesheet" href="assets/tokens.css" />
+    <link rel="stylesheet" href="assets/base.css" />
+    <link rel="stylesheet" href="assets/components.css" />
+    <link rel="stylesheet" href="assets/terminal.css" />
+    <link rel="stylesheet" href="assets/screens.css" />
+  </head>
+  <body>
+    <div class="gallery">
+      <!-- ═══ Шапка галереи ════════════════════════════════════ -->
+      <header class="gallery__head">
+        <div class="brand">
+          <img class="brand__logo" src="assets/logo.svg" alt="" width="21" height="15" />
+          <span class="gallery__title">vibe-shell · макет v1</span>
+        </div>
+        <span class="mode-badge">10 экранов</span>
+        <span class="grow"></span>
+        <button class="iconbtn" type="button" data-theme-toggle aria-pressed="false" aria-label="Тёмная тема" title="Тёмная тема">
+          <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" data-icon-dark>
+            <path fill="currentColor" d="M6 0h1.2v2.2H6zM6 9.8h1.2V12H6zM0 6h2.2v1.2H0zM9.8 6H12v1.2H9.8zM2 2l.9-.9 1.5 1.5-.9.9zM7.6 7.6l.9-.9 1.5 1.5-.9.9zM2 10l1.5-1.5.9.9L2.9 11zM7.6 4.4l1.5-1.5.9.9L8.5 5.3z" />
+            <rect x="4" y="4" width="4" height="4" fill="currentColor" />
+          </svg>
+          <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" data-icon-light hidden>
+            <path fill="currentColor" d="M7.4 1.2A4.6 4.6 0 1 0 10.8 8 5.2 5.2 0 0 1 7.4 1.2z" />
+          </svg>
+        </button>
+      </header>
+
+      <p class="gallery__sub">
+        Статический макет десктопной оболочки вокруг настоящего терминального Vibe: слева дерево
+        «папка → сессии», в центре TUI, субагенты — вложения сессии, а не вкладки. Без сборки, npm и сети:
+        открывается двойным кликом, вся графика — CSS и SVG. Переключатель темы есть в шапке каждого экрана.
+      </p>
+
+      <!-- ═══ Сетка экранов ════════════════════════════════════ -->
+      <div class="gallery__grid">
+
+        <a class="card" href="main.html">
+          <div class="mini mini--2" aria-hidden="true">
+            <span class="mini__box mini__box--sidebar"></span>
+            <span class="mini__box mini__box--term"></span>
+          </div>
+          <div class="card__top">
+            <span class="card__name">Рабочий экран</span>
+            <span class="card__path">main.html</span>
+          </div>
+          <p class="card__desc">
+            Дерево 5 проектов и открытая сессия 9f34915b: терминал <span class="mono">&gt;&gt; Vibe</span>,
+            спиннер, статусбар. Контекстная панель скрыта.
+          </p>
+          <div class="card__tags">
+            <span class="badge badge--info">P0</span>
+            <span class="badge badge--count">С-1</span>
+          </div>
+        </a>
+
+        <a class="card" href="blocked.html">
+          <div class="mini mini--3" aria-hidden="true">
+            <span class="mini__box mini__box--sidebar"></span>
+            <span class="mini__box mini__box--term"></span>
+            <span class="mini__box mini__box--need"></span>
+          </div>
+          <div class="card__top">
+            <span class="card__name">Ожидает одобрения</span>
+            <span class="card__path">blocked.html</span>
+          </div>
+          <p class="card__desc">
+            <span class="mono">? Vibe</span>, промпт permission в потоке, панель «Одобрения»,
+            бейдж «нужен ответ» в трёх местах и счётчик в статусбаре.
+          </p>
+          <div class="card__tags">
+            <span class="badge badge--info">P0</span>
+            <span class="badge badge--count">С-2</span>
+          </div>
+        </a>
+
+        <a class="card" href="subagents.html">
+          <div class="mini mini--3" aria-hidden="true">
+            <span class="mini__box mini__box--sidebar"></span>
+            <span class="mini__box mini__box--term"></span>
+            <span class="mini__box mini__box--ctx"></span>
+          </div>
+          <div class="card__top">
+            <span class="card__name">Вложения сессии</span>
+            <span class="card__path">subagents.html</span>
+          </div>
+          <p class="card__desc">
+            Панель «Вложения — 48»: 16 именованных строк с токенами и cost, легенда 7 форм статусов,
+            упавший <span class="mono">reviewer-1</span>, строка «показать ещё 32».
+          </p>
+          <div class="card__tags">
+            <span class="badge badge--info">P0</span>
+            <span class="badge badge--count">С-4</span>
+          </div>
+        </a>
+
+        <a class="card" href="splits.html">
+          <div class="mini mini--split" aria-hidden="true">
+            <span class="mini__box mini__box--sidebar"></span>
+            <span class="mini__box mini__box--term"></span>
+            <span class="mini__box mini__box--divider"></span>
+            <span class="mini__box mini__box--term"></span>
+          </div>
+          <div class="card__top">
+            <span class="card__name">Сплит панелей</span>
+            <span class="card__path">splits.html</span>
+          </div>
+          <p class="card__desc">
+            Две живые панели <span class="mono">t7:0</span> и <span class="mono">t7:1</span> с ratio 0.38:
+            свои таб-стрипы, разные TabKind, дивайдер между ними, активная панель в фокусе.
+          </p>
+          <div class="card__tags">
+            <span class="badge badge--ghost">P1</span>
+            <span class="badge badge--count">И5</span>
+          </div>
+        </a>
+
+        <a class="card" href="lease.html">
+          <div class="mini mini--banner" aria-hidden="true">
+            <span class="mini__box mini__box--sidebar"></span>
+            <span class="mini__box mini__box--banner"></span>
+            <span class="mini__box mini__box--term"></span>
+          </div>
+          <div class="card__top">
+            <span class="card__name">Конфликт лизы</span>
+            <span class="card__path">lease.html</span>
+          </div>
+          <p class="card__desc">
+            Баннер «сессия открыта в другом процессе» с <span class="mono">session_busy</span>,
+            терминал с <span class="mono">✕ Error</span>, тост, кнопки «Повторить» нет.
+          </p>
+          <div class="card__tags">
+            <span class="badge badge--info">P0</span>
+            <span class="badge badge--count">С-5</span>
+          </div>
+        </a>
+
+        <a class="card" href="daemon.html">
+          <div class="mini mini--banner2" aria-hidden="true">
+            <span class="mini__box mini__box--sidebar"></span>
+            <span class="mini__box mini__box--banner"></span>
+            <span class="mini__box mini__box--banner"></span>
+            <span class="mini__box mini__box--term"></span>
+          </div>
+          <div class="card__top">
+            <span class="card__name">Демон недоступен</span>
+            <span class="card__path">daemon.html</span>
+          </div>
+          <p class="card__desc">
+            Два баннера — <span class="mono">демон: down</span> и <span class="mono">rpc: degraded</span>;
+            дерево на месте, действия disabled, красный сегмент статусбара.
+          </p>
+          <div class="card__tags">
+            <span class="badge badge--info">P0</span>
+            <span class="badge badge--count">T48</span>
+          </div>
+        </a>
+
+        <a class="card" href="resume.html">
+          <div class="mini mini--2" aria-hidden="true">
+            <span class="mini__box mini__box--sidebar"></span>
+            <span class="mini__box mini__box--term"></span>
+            <span class="mini__box mini__box--toast"></span>
+          </div>
+          <div class="card__top">
+            <span class="card__name">Возврат к сессии</span>
+            <span class="card__path">resume.html</span>
+          </div>
+          <p class="card__desc">
+            Тост «<span class="mono">✓ Resumed session 9f34915b</span>», бейдж «снимок неполный»,
+            строка дерева с эвристическим статусом и суффиксом «· эвристика».
+          </p>
+          <div class="card__tags">
+            <span class="badge badge--ghost">P1</span>
+            <span class="badge badge--count">С-3</span>
+          </div>
+        </a>
+
+        <a class="card" href="empty.html">
+          <div class="mini mini--empty" aria-hidden="true">
+            <span class="mini__box mini__box--flag"></span>
+          </div>
+          <div class="card__top">
+            <span class="card__name">Пустой старт</span>
+            <span class="card__path">empty.html</span>
+          </div>
+          <p class="card__desc">
+            Ни одной открытой сессии: пиксельный флаг, заголовок, две кнопки — «Новая сессия»
+            и «Открыть палитру — Mod+K».
+          </p>
+          <div class="card__tags">
+            <span class="badge badge--ghost">P1</span>
+            <span class="badge badge--count">—</span>
+          </div>
+        </a>
+
+        <a class="card" href="palette.html">
+          <div class="mini mini--overlay" aria-hidden="true">
+            <span class="mini__box mini__box--sidebar"></span>
+            <span class="mini__box mini__box--term"></span>
+            <span class="mini__box mini__box--palette"></span>
+          </div>
+          <div class="card__top">
+            <span class="card__name">Палитра Mod+K</span>
+            <span class="card__path">palette.html</span>
+          </div>
+          <p class="card__desc">
+            Оверлей поверх рабочего экрана: группы «Сессии» и «Действия», kbd-чипы,
+            выбранная строка с полосой слева, недоступные действия с серым чипом.
+          </p>
+          <div class="card__tags">
+            <span class="badge badge--info">P0</span>
+            <span class="badge badge--count">Mod+K</span>
+          </div>
+        </a>
+
+        <a class="card" href="scheduled.html">
+          <div class="mini mini--list" aria-hidden="true">
+            <span class="mini__box mini__box--sidebar"></span>
+            <span class="mini__box mini__box--row"></span>
+            <span class="mini__box mini__box--row"></span>
+            <span class="mini__box mini__box--row"></span>
+            <span class="mini__box mini__box--row"></span>
+          </div>
+          <div class="card__top">
+            <span class="card__name">Расписание · cron</span>
+            <span class="card__path">scheduled.html</span>
+          </div>
+          <p class="card__desc">
+            Раздел, а не сессия: шапка с действиями, баннер о том, что запуск переживает окно,
+            список задач с cron-выражением, следующим и последним запуском, переключателем.
+            Строка на паузе притушена, упавший запуск — красный маркер и бейдж.
+          </p>
+          <div class="card__tags">
+            <span class="badge badge--ghost">P1</span>
+            <span class="badge badge--count">cron</span>
+          </div>
+        </a>
+
+      </div>
+
+      <!-- ═══ Сноска: происхождение данных ═════════════════════ -->
+      <p class="gallery__note">
+        <span>демо-данные: 5 проектов · 12 сессий · 48 вложений (16 имён) · сценарии С-1…С-5</span>
+        <span class="sep">·</span>
+        <span>все экраны в двух темах</span>
+        <span class="sep">·</span>
+        <span>клавиатура: <kbd class="kbd">Tab</kbd> по карточкам, <kbd class="kbd">Mod+K</kbd> палитра, <kbd class="kbd">Esc</kbd> закрыть</span>
+      </p>
+    </div>
+
+    <script src="assets/theme.js"></script>
+  </body>
+</html>

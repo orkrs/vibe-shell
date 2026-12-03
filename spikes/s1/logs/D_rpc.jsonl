@@ -1,0 +1,13 @@
+{"t": 0.0, "dir": "out", "msg": {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"clientInfo": {"name": "vs-sp1-probe", "version": "0.1.0", "entrypoint": "unknown"}, "capabilities": {"session_states": true}}}}
+{"t": 2.964, "dir": "in", "msg": {"jsonrpc": "2.0", "id": 1, "result": {"serverInfo": {"name": "vibe-app-server", "version": "3.2.0"}, "processId": 313610, "platformCredentials": false}}}
+{"t": 2.964, "dir": "out", "msg": {"jsonrpc": "2.0", "method": "initialized", "params": {}}}
+{"t": 2.964, "dir": "out", "msg": {"jsonrpc": "2.0", "id": 2, "method": "session/lease/subscribe", "params": {}}}
+{"t": 3.326, "dir": "in", "msg": {"jsonrpc": "2.0", "id": 2, "result": {"held": []}}}
+{"t": 3.326, "dir": "out", "msg": {"jsonrpc": "2.0", "id": 3, "method": "session/states/subscribe", "params": {"enabled": true}}}
+{"t": 3.328, "dir": "in", "msg": {"jsonrpc": "2.0", "id": 3, "result": {}}}
+{"t": 21.42, "dir": "in", "msg": {"jsonrpc": "2.0", "method": "session/lease/updated", "params": {"sessionId": "54af3dd3-af02-85c6-69f9-5cfee174a7b7", "leaseHolder": {"processId": 314264}}}}
+{"t": 21.42, "dir": "in", "msg": {"jsonrpc": "2.0", "method": "session/lease/updated", "params": {"sessionId": "6581b3df-63b4-c631-3bbb-cf50f70b3554", "leaseHolder": {"processId": 314264}}}}
+{"t": 23.43, "dir": "in", "msg": {"jsonrpc": "2.0", "method": "session/lease/updated", "params": {"sessionId": "6581b3df-63b4-c631-3bbb-cf50f70b3554", "leaseHolder": null}}}
+{"t": 34.679, "dir": "in", "msg": {"jsonrpc": "2.0", "method": "session/lease/updated", "params": {"sessionId": "54af3dd3-af02-85c6-69f9-5cfee174a7b7", "leaseHolder": null}}}
+{"t": 43.334, "dir": "out", "msg": {"jsonrpc": "2.0", "id": 4, "method": "session/lease/subscribe", "params": {}}}
+{"t": 43.345, "dir": "in", "msg": {"jsonrpc": "2.0", "id": 4, "result": {"held": []}}}

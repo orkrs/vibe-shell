@@ -1,0 +1,486 @@
+/**
+ * Каркас окна (T24/T26 + начало T33): сайдбар с деревом, область панелей с
+ * таб-стрипом, строка режима.
+ *
+ * Здесь же — обязательства T25 по layout:
+ *  * панель занимает всю правую часть (`flex: 1`, `min-height: 0`);
+ *  * хост терминала получает **определённый** бокс (`position: absolute; inset: 0`),
+ *    иначе `FitAddon` читает у родителя `auto`/`0` и молча ничего не делает;
+ *  * fit выполняется после layout (`afterLayout`), при показе вкладки/сессии,
+ *    по `ResizeObserver` на хосте (в `TerminalView`) и по `resize` окна;
+ *  * вкладка «Терминал» активна по умолчанию при открытии сессии —
+ *    `TabKind::Terminal.is_implemented_v01()` (план §4.1(4)); «Вложения»,
+ *    «История», «Пакеты» — не v0.1 и здесь не рисуются.
+ *
+ * Фильтры (T34) и статусбар (T35) не реализуются: в подписи только режим,
+ * здоровье и последняя ошибка.
+ */
+
+import type { PaneId, Problem, Session, WorkspaceSnapshot } from '../contracts';
+import type { VsIpc } from '../ipc';
+import { asProblem } from '../ipc';
+import {
+  TerminalView,
+  afterLayout,
+  createXterm,
+  type TerminalFit,
+  type TerminalLike,
+} from '../terminal';
+import {
+  appsIcon,
+  brandLogo,
+  clockIcon,
+  contextIcon,
+  moonIcon,
+  searchIcon,
+  sunIcon,
+} from './icons';
+import { renderTree, type TreeController } from './tree';
+import { initTheme, currentTheme, toggleTheme } from './theme';
+
+/** Что даёт фабрика терминала: xterm + fit (+ размер бокса для диагностики). */
+export interface TerminalFactoryHandle {
+  terminal: TerminalLike;
+  fit: TerminalFit;
+  dispose(): void;
+  size?: () => { rows: number; cols: number };
+}
+
+/** Фабрика терминала; в тестах подменяется, в проде — {@link createXterm}. */
+export type TerminalFactory = (host: HTMLElement) => TerminalFactoryHandle;
+
+/** Настройки каркаса. */
+export interface AppOptions {
+  createTerminal?: TerminalFactory;
+  /**
+   * Dev-удобство: сразу открыть первую «спокойную» сессию (`VITE_VS_AUTOOPEN=1`).
+   *
+   * Нужно для `npm run dev:mock` и для скриншотов без мыши. Берутся только
+   * сессии, у которых статус НЕ с живого PTY (`StatusSource !== 'Osc7501'`):
+   * сессию с живой панелью `open_session` отвергнет `LeaseConflict` (SP-1/ADR-0005).
+   * В продакшене выключено (`import.meta.env.DEV`).
+   */
+  autoOpenFirstSession?: boolean;
+}
+
+/** Открытая панель: таб-стрип + терминал. Живёт до закрытия сессии (И1). */
+interface OpenPane {
+  sessionId: string;
+  pane: PaneId;
+  element: HTMLElement;
+  host: HTMLElement;
+  tab: HTMLElement;
+  xterm: TerminalFactoryHandle;
+  view: TerminalView;
+}
+
+/** Ручка приложения (нужна `main.ts` и тестам). */
+export interface AppHandle {
+  readonly ipc: VsIpc;
+  readonly tree: TreeController;
+  snapshot(): WorkspaceSnapshot | null;
+  openSession(session: Session): Promise<void>;
+  /** Активная сессия панели (для тестов и будущего таб-стрипа). */
+  activeSessionId(): string | null;
+  /** Ключ активной панели (`t7:0`) — для `pane_*`-команд и тестов. */
+  activePane(): PaneId | null;
+  dispose(): void;
+}
+
+function el<K extends keyof HTMLElementTagNameMap>(
+  tag: K,
+  className?: string,
+  text?: string,
+): HTMLElementTagNameMap[K] {
+  const node = document.createElement(tag);
+  if (className !== undefined) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+
+/** Запускает каркас в `root`. Ошибки бэкенда показываются в нижней строке. */
+export async function startApp(root: HTMLElement, ipc: VsIpc, options: AppOptions = {}): Promise<AppHandle> {
+  const createTerminal: TerminalFactory = options.createTerminal ?? ((host) => createXterm(host));
+
+  // Корень — сам `.app`: вложенный `.app` внутри `.app` давал внутренней grid-сетке
+  // ширину первой колонки (22vw), и `.workspace` оставался нулевой ширины —
+  // отсюда «терминал в один столбец» на /tmp/vs-check2.png.
+  root.classList.add('app');
+  // Тема до первой отрисовки: иначе переходы 120 мс показывают смешанные цвета.
+  initTheme();
+
+  const sidebar = el('aside', 'sidebar');
+
+  const head = el('div', 'sidebar__head');
+  const brand = el('div', 'brand');
+  const brandName = el('span', 'brand__name', 'vibe-shell');
+  brand.append(brandLogo(), brandName);
+
+  // `.sidebar__mode` — контракт тестов и подпись режима (`mock`/`accept edits`).
+  const modeBadge = el('span', 'sidebar__mode', ipc.mode);
+  modeBadge.title = `режим панели: ${ipc.mode}`;
+
+  const searchToggle = el('button', 'iconbtn');
+  searchToggle.type = 'button';
+  searchToggle.dataset['searchToggle'] = '1';
+  searchToggle.setAttribute('aria-expanded', 'false');
+  searchToggle.setAttribute('aria-label', 'Поиск по сессиям');
+  searchToggle.title = 'Поиск по сессиям — Mod+F';
+  searchToggle.appendChild(searchIcon());
+
+  const themeToggle = el('button', 'iconbtn');
+  themeToggle.type = 'button';
+  themeToggle.dataset['themeToggle'] = '1';
+  const paintTheme = (): void => {
+    const dark = currentTheme() === 'dark';
+    themeToggle.replaceChildren(dark ? sunIcon() : moonIcon());
+    themeToggle.setAttribute('aria-pressed', String(dark));
+    themeToggle.setAttribute('aria-label', dark ? 'Светлая тема' : 'Тёмная тема');
+    themeToggle.title = dark ? 'Светлая тема' : 'Тёмная тема';
+  };
+
+  head.append(brand, modeBadge, el('span', 'sidebar__spacer'), searchToggle, themeToggle);
+
+  const searchRow = el('div', 'sidebar__search');
+  searchRow.hidden = true;
+  const searchLabel = el('label', 'search');
+  const searchIconWrap = el('span', 'search__icon');
+  searchIconWrap.appendChild(searchIcon());
+  const searchInput = el('input', 'search__input');
+  searchInput.type = 'search';
+  searchInput.placeholder = 'Поиск по сессиям…';
+  searchInput.setAttribute('aria-label', 'Поиск по сессиям');
+  searchLabel.append(searchIconWrap, searchInput, el('kbd', 'kbd search__kbd', 'Mod+F'));
+  searchRow.appendChild(searchLabel);
+
+  // Разделы приложения: в макете это отдельные экраны (design/prototype/scheduled.html).
+  // В v0.1 экранов нет, поэтому клик отвечает честной ошибкой, а не молчанием.
+  const navItems: Array<{ label: string; icon: () => SVGElement; note: string }> = [
+    { label: 'Приложения', icon: appsIcon, note: 'раздел «приложения» появится в v0.2' },
+    { label: 'Контекст', icon: contextIcon, note: 'раздел «контекст» появится в v0.2' },
+    { label: 'Расписание', icon: clockIcon, note: 'раздел «расписание» (cron) появится в v0.2' },
+  ];
+  const nav = el('nav', 'nav');
+  nav.setAttribute('aria-label', 'Разделы');
+  for (const item of navItems) {
+    const button = el('button', 'nav__item');
+    button.type = 'button';
+    button.title = item.note;
+    const iconWrap = el('span', 'nav__icon');
+    iconWrap.setAttribute('aria-hidden', 'true');
+    iconWrap.appendChild(item.icon());
+    button.append(iconWrap, el('span', 'nav__label', item.label));
+    nav.appendChild(button);
+  }
+
+  const treeHost = el('div', 'sidebar__tree');
+  sidebar.append(head, searchRow, nav, treeHost);
+
+  const workspace = el('main', 'workspace');
+  const placeholder = el('div', 'workspace__placeholder');
+  const placeholderFlag = brandLogo();
+  placeholderFlag.setAttribute('aria-hidden', 'true');
+  const placeholderText = el(
+    'p',
+    'workspace__placeholder-text',
+    'Выберите сессию в дереве — откроется панель с живым TUI (vibe --resume <id>).',
+  );
+  placeholder.append(placeholderFlag, placeholderText);
+  workspace.appendChild(placeholder);
+
+  const footer = el('footer', 'app__footer');
+  const healthText = el('span', 'app__health', 'health: —');
+  const problemText = el('span', 'app__problem', '');
+  const clockText = el('span', 'app__generated', '');
+  const diagText = el('span', 'app__diag', '');
+  footer.append(healthText, clockText, diagText, problemText);
+
+  root.replaceChildren(sidebar, workspace, footer);
+
+  const panes = new Map<string, OpenPane>();
+  let current: WorkspaceSnapshot | null = null;
+  let tree: TreeController | null = null;
+  let unsubscribe: (() => void) | null = null;
+  let disposed = false;
+  let diagTimer: ReturnType<typeof setInterval> | null = null;
+
+  const showProblem = (problem: Problem): void => {
+    problemText.textContent = `${problem.code}: ${problem.message}`;
+    problemText.title = problem.detail ?? problem.message;
+  };
+
+  // ── шапка: тема, поиск, разделы ───────────────────────────
+  paintTheme();
+  themeToggle.addEventListener('click', () => {
+    toggleTheme();
+    paintTheme();
+  });
+
+  const setSearchOpen = (open: boolean): void => {
+    searchRow.hidden = !open;
+    searchToggle.setAttribute('aria-expanded', String(open));
+    if (open) searchInput.focus();
+    else searchToggle.focus();
+  };
+  searchToggle.addEventListener('click', () => setSearchOpen(searchRow.hidden));
+  searchInput.addEventListener('input', () => {
+    tree?.setFilter(searchInput.value);
+  });
+  searchInput.addEventListener('keydown', (event: KeyboardEvent) => {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      searchInput.value = '';
+      tree?.setFilter('');
+      setSearchOpen(false);
+    }
+  });
+  nav.querySelectorAll<HTMLButtonElement>('.nav__item').forEach((button) => {
+    button.addEventListener('click', () => {
+      showProblem({
+        code: 'Internal',
+        message: `${button.textContent ?? 'раздел'}: экрана в v0.1 нет, нарисован в макете (design/prototype)`,
+        retryable: false,
+        detail: null,
+      });
+    });
+  });
+
+  const showHealth = (snapshot: WorkspaceSnapshot): void => {
+    const daemon = snapshot.health.daemon;
+    const rpc = snapshot.health.rpc;
+    const daemonText =
+      typeof daemon === 'string' ? daemon : 'Ready' in daemon ? `Ready pid ${daemon.Ready.pid}` : '—';
+    const rpcText = typeof rpc === 'string' ? rpc : 'Ready' in rpc ? `Ready ${rpc.Ready.server_version}` : 'Degraded';
+    healthText.textContent = `демон: ${daemonText} · rpc: ${rpcText}`;
+    clockText.textContent = `снимок: ${new Date(snapshot.generated_at_ms).toLocaleTimeString('ru-RU')}`;
+  };
+
+  /** Показывает одну панель, остальные прячет; активная получает повторный fit. */
+  const activate = (pane: OpenPane): void => {
+    for (const candidate of panes.values()) {
+      const active = candidate === pane;
+      candidate.element.hidden = !active;
+      candidate.tab.classList.toggle('tab--active', active);
+      candidate.tab.setAttribute('aria-selected', active ? 'true' : 'false');
+    }
+    placeholder.hidden = true;
+    pane.view.refitAfterLayout(1);
+    pane.view.focus();
+    tree?.select(pane.sessionId);
+    scheduleDiag();
+  };
+
+  /** Открывает панель; бросает `Problem`, если бэкенд отказал (без гонки за lease). */
+  const openPane = async (session: Session): Promise<OpenPane> => {
+    const existing = panes.get(session.id);
+    if (existing !== undefined) {
+      activate(existing);
+      return existing;
+    }
+    const opened = await ipc.openSession({ Resume: { session_id: session.id } });
+    if (disposed) {
+      throw { code: 'Internal', message: 'каркас закрыт', retryable: false, detail: null } satisfies Problem;
+    }
+
+    const element = el('section', 'pane');
+    try {
+      element.dataset['pane'] = `t${opened.pane.tab}:${opened.pane.leaf}`;
+      element.dataset['sessionId'] = session.id;
+
+      const tabstrip = el('div', 'tabstrip');
+      tabstrip.setAttribute('role', 'tablist');
+      const tab = el('button', 'tab tab--active', 'Терминал');
+      tab.type = 'button';
+      tab.setAttribute('role', 'tab');
+      tab.setAttribute('aria-selected', 'true');
+      tab.dataset['kind'] = 'Terminal';
+      tab.dataset['testid'] = 'tab-terminal';
+      tab.title = `vibe --resume ${session.id}`;
+      tabstrip.append(tab);
+
+      const body = el('div', 'pane__body');
+      const host = el('div', 'pane__host');
+      host.dataset['testid'] = 'pane-host';
+      body.appendChild(host);
+      element.append(tabstrip, body);
+      workspace.appendChild(element);
+
+      const xterm = createTerminal(host);
+      const view = await TerminalView.mount({
+        pane: opened.pane,
+        host,
+        port: ipc,
+        terminal: xterm.terminal,
+        fit: xterm.fit,
+        onProblem: showProblem,
+        onExit: (exit) =>
+          showProblem({
+            code: 'PaneNotFound',
+            message: `панель завершилась: код ${exit.code ?? '—'}, сигнал ${exit.signal ?? '—'}`,
+            retryable: true,
+            detail: null,
+          }),
+        onSize: () => scheduleDiag(),
+      });
+      const pane: OpenPane = { sessionId: session.id, pane: opened.pane, element, host, tab, xterm, view };
+      panes.set(session.id, pane);
+      tab.addEventListener('click', () => activate(pane));
+      activate(pane);
+      // Fit после layout: бокс панели мог быть нулевым в момент монтирования.
+      view.refitAfterLayout();
+      return pane;
+    } catch (error) {
+      element.remove();
+      throw error;
+    }
+  };
+
+  const openSession = async (session: Session): Promise<void> => {
+    if (disposed) return;
+    try {
+      await openPane(session);
+    } catch (error) {
+      showProblem(asProblem(error));
+    }
+  };
+
+  /**
+   * Dev-автооткрытие: первая сессия без живого PTY, до первого успеха.
+   * `LeaseConflict` на живой сессии — нормальный ответ, идём дальше (риск R-2).
+   */
+  const autoOpen = async (): Promise<void> => {
+    for (const node of tree?.model ?? []) {
+      for (const session of node.sessions) {
+        if (disposed) return;
+        if (session.status.source === 'Osc7501') continue;
+        try {
+          await openPane(session);
+          return;
+        } catch {
+          // пробуем следующую: сессию мог занять другой процесс
+        }
+      }
+    }
+  };
+
+  /** Подпись диагностики (только dev): размеры, модель терминала, поток байт. */
+  const refreshDiag = (): void => {
+    if (!import.meta.env.DEV) return;
+    const active = [...panes.values()].find((pane) => !pane.element.hidden);
+    if (active === undefined) {
+      diagText.textContent = '';
+      return;
+    }
+    const rect = active.host.getBoundingClientRect();
+    const state = active.xterm.size?.() ?? { rows: Math.round(rect.height), cols: Math.round(rect.width) };
+    const stats = active.view.streamStats;
+    diagText.textContent =
+      `dpr=${window.devicePixelRatio} vp=${window.innerWidth}x${window.innerHeight} ` +
+      `ws=${workspace.clientWidth}x${workspace.clientHeight} ` +
+      `host=${Math.round(rect.width)}x${Math.round(rect.height)} ` +
+      `box=${state.cols}x${state.rows} ` +
+      `term=${active.xterm.terminal.cols}x${active.xterm.terminal.rows} ` +
+      `fit=${active.view.resizeCount} chunks=${stats.chunks} bytes=${stats.bytes}`;
+    diagText.title = 'диагностика layout/потока (только dev)';
+  };
+  const scheduleDiag = (): void => {
+    if (import.meta.env.DEV) refreshDiag();
+  };
+
+  const apply = (snapshot: WorkspaceSnapshot): void => {
+    current = snapshot;
+    showHealth(snapshot);
+    if (tree === null) {
+      tree = renderTree(
+        treeHost,
+        snapshot,
+        {
+          onOpenSession: (session) => {
+            void openSession(session);
+          },
+          isOpen: (sessionId) => panes.has(sessionId),
+        },
+        { expanded: snapshot.projects.filter((project) => project.pinned).map((project) => project.id) },
+      );
+      return;
+    }
+    tree.update(snapshot);
+  };
+
+  apply(await ipc.coreSnapshot());
+  unsubscribe = await ipc.subscribe((event) => {
+    switch (event.type) {
+      case 'board':
+        apply(event.snapshot);
+        return;
+      case 'health':
+        healthText.textContent = `демон: ${
+          typeof event.health.daemon === 'string' ? event.health.daemon : 'ready'
+        } · rpc: ${typeof event.health.rpc === 'string' ? event.health.rpc : 'ready'}`;
+        return;
+      case 'problem':
+        showProblem(event.problem);
+        return;
+      default:
+        return;
+    }
+  });
+
+  const onWindowResize = (): void => {
+    const active = [...panes.values()].find((pane) => !pane.element.hidden);
+    active?.view.refitAfterLayout(1);
+  };
+  window.addEventListener('resize', onWindowResize);
+
+  const onKeydown = (event: KeyboardEvent): void => {
+    const mod = event.metaKey || event.ctrlKey;
+    if (mod && event.key.toLowerCase() === 'f') {
+      event.preventDefault();
+      setSearchOpen(true);
+    }
+  };
+  window.addEventListener('keydown', onKeydown);
+  // Поздняя загрузка моноширинного шрифта меняет ширину клетки — нужен ещё один fit.
+  void document.fonts?.ready.then(() => {
+    if (disposed) return;
+    for (const pane of panes.values()) pane.view.refitAfterLayout(1);
+  });
+  if (import.meta.env.DEV) diagTimer = setInterval(refreshDiag, 500);
+  // Открытие не зависит от layout (fit всё равно повторяется после него), поэтому
+  // запускаем сразу: так поведение детерминировано и не требует кадров.
+  if (options.autoOpenFirstSession === true && import.meta.env.DEV) void autoOpen();
+
+  const handle: AppHandle = {
+    ipc,
+    get tree() {
+      if (tree === null) throw new Error('дерево не инициализировано');
+      return tree;
+    },
+    snapshot: () => current,
+    openSession,
+    activeSessionId: () => [...panes.values()].find((pane) => !pane.element.hidden)?.sessionId ?? null,
+    activePane: () => [...panes.values()].find((pane) => !pane.element.hidden)?.pane ?? null,
+    dispose: () => {
+      disposed = true;
+      scheduleDiag();
+      window.removeEventListener('resize', onWindowResize);
+      window.removeEventListener('keydown', onKeydown);
+      if (diagTimer !== null) clearInterval(diagTimer);
+      diagTimer = null;
+      unsubscribe?.();
+      unsubscribe = null;
+      for (const pane of panes.values()) {
+        pane.view.dispose();
+        pane.xterm.dispose();
+      }
+      panes.clear();
+      tree?.destroy();
+      tree = null;
+      root.replaceChildren();
+      root.classList.remove('app');
+    },
+  };
+  // Первый fit уже после того, как окно/layout готовы: панелей может не быть.
+  afterLayout(scheduleDiag, 1);
+  return handle;
+}

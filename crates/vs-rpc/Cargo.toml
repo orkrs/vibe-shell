@@ -1,0 +1,8 @@
+[package]
+name = "vs-rpc"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+# Stub до реализации M3 (F7, docs/13 §2.2): зависимости появятся вместе с кодом.
+[dependencies]

@@ -1,0 +1,183 @@
+{
+  "contract_version": 1,
+  "generated_at_ms": 1767225600000,
+  "projects": [
+    {
+      "id": "/home/u/proj1",
+      "path": "/home/u/proj1",
+      "name": "proj1",
+      "pinned": false,
+      "session_ids": [
+        "ad589cf8-0000-4000-8000-000000000001"
+      ],
+      "blocked_count": 0,
+      "running_count": 1
+    }
+  ],
+  "sessions": [
+    {
+      "id": "ad589cf8-0000-4000-8000-000000000001",
+      "project_id": "/home/u/proj1",
+      "identity": {
+        "kind": "Root",
+        "session_id": "ad589cf8-0000-4000-8000-000000000001",
+        "root_session_id": "ad589cf8-0000-4000-8000-000000000001",
+        "parent_session_id": null,
+        "depth": 0
+      },
+      "title": null,
+      "display_name": "Почини сборку",
+      "preview": "Почини сборку\nвторой строкой",
+      "status": {
+        "status": {
+          "Running": {
+            "active_turn": "turn-1"
+          }
+        },
+        "source": "Osc7501",
+        "at_ms": 1767225600000
+      },
+      "tokens": {
+        "input": 1200,
+        "output": 340,
+        "total": 1540,
+        "cached_input": 1000
+      },
+      "context": {
+        "input": 512,
+        "output": 128,
+        "total": 640,
+        "cached_input": null
+      },
+      "meta": {
+        "cwd": "/home/u/proj1",
+        "origin_cwd": null,
+        "active_model": "mistral-large-2411",
+        "agent_name": "vibe",
+        "approval_policy": "",
+        "reasoning_effort": null
+      },
+      "pinned": true,
+      "archived": false,
+      "subagent_ids": [
+        "child-1a2b3c4d"
+      ],
+      "created_at_ms": 1767220000000,
+      "updated_at_ms": 1767225600000
+    },
+    {
+      "id": "child-1a2b3c4d",
+      "project_id": "/home/u/proj1",
+      "identity": {
+        "kind": "Subagent",
+        "session_id": "child-1a2b3c4d",
+        "root_session_id": "ad589cf8-0000-4000-8000-000000000001",
+        "parent_session_id": "ad589cf8-0000-4000-8000-000000000001",
+        "depth": 1
+      },
+      "title": null,
+      "display_name": "сессия 1a2b3c4d",
+      "preview": "субагент: читаю файлы",
+      "status": {
+        "status": "Idle",
+        "source": "FileSummary",
+        "at_ms": 1767225500000
+      },
+      "tokens": null,
+      "context": null,
+      "meta": {
+        "cwd": "/home/u/proj1",
+        "origin_cwd": null,
+        "active_model": null,
+        "agent_name": "explorer",
+        "approval_policy": null,
+        "reasoning_effort": null
+      },
+      "pinned": false,
+      "archived": false,
+      "subagent_ids": [],
+      "created_at_ms": 1767221000000,
+      "updated_at_ms": 1767225500000
+    }
+  ],
+  "subagents": [
+    {
+      "session_id": "child-1a2b3c4d",
+      "parent_session_id": "ad589cf8-0000-4000-8000-000000000001",
+      "root_session_id": "ad589cf8-0000-4000-8000-000000000001",
+      "agent_name": "explorer",
+      "agent_type": "subagent",
+      "state": "Waiting",
+      "model": "mistral-small-2411",
+      "usage": {
+        "input": 10,
+        "output": 20,
+        "total": 30,
+        "cached_input": null
+      },
+      "cost_usd": 0.0,
+      "steps": 12,
+      "session_dir": "/home/u/.vibe/logs/session/unified/child-1a2b3c4d",
+      "source": "FilesAndRpc"
+    }
+  ],
+  "tabs": [
+    {
+      "id": 0,
+      "session_id": "ad589cf8-0000-4000-8000-000000000001",
+      "kind": "Terminal",
+      "title": "Терминал",
+      "closeable": false
+    },
+    {
+      "id": 1,
+      "session_id": "ad589cf8-0000-4000-8000-000000000001",
+      "kind": "Subagents",
+      "title": "Вложения",
+      "closeable": true
+    }
+  ],
+  "layouts": [
+    {
+      "session_id": "ad589cf8-0000-4000-8000-000000000001",
+      "root": {
+        "Split": {
+          "dir": "Horizontal",
+          "ratio": 0.5,
+          "first": {
+            "Leaf": {
+              "pane": {
+                "tab": 0,
+                "leaf": 0
+              }
+            }
+          },
+          "second": {
+            "Leaf": {
+              "pane": {
+                "tab": 0,
+                "leaf": 1
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "health": {
+    "daemon": {
+      "Ready": {
+        "pid": 4242,
+        "panes": 2
+      }
+    },
+    "rpc": {
+      "Ready": {
+        "server_version": "3.2.0"
+      }
+    },
+    "warnings": [
+      "lease: child-1a2b3c4d is stale"
+    ]
+  }
+}
