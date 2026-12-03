@@ -57,7 +57,7 @@ impl DaemonClient {
         let mut reader_stream = UnixStream::connect(socket).map_err(map_connect_error)?;
         reader_stream.set_read_timeout(Some(HANDSHAKE_TIMEOUT))?;
         let mut writer = reader_stream.try_clone()?;
-        writer.write_all(&wire::hello_request(token))?;
+        writer.write_all(&wire::hello_request(token)?)?;
         writer.flush()?;
 
         let mut buf: Vec<u8> = Vec::new();
@@ -137,13 +137,17 @@ impl DaemonClient {
 
         let mut encoded = Vec::new();
         wire::encode_request(&req, &mut encoded)?;
-        if let Err(err) = self.writer.write_all(&encoded) {
+        // S3 (docs/13 §2.3): write-timeout — запись в зависший сокет не должна
+        // блокировать вызов навсегда (таймаут есть только у чтения ответа).
+        self.writer.set_write_timeout(Some(timeout))?;
+        let written = self
+            .writer
+            .write_all(&encoded)
+            .and_then(|()| self.writer.flush());
+        let _ = self.writer.set_write_timeout(None);
+        if let Err(err) = written {
             drop_pending(&self.pending, key);
             let _ = self.writer.shutdown(std::net::Shutdown::Both);
-            return Err(IpcError::Io(err));
-        }
-        if let Err(err) = self.writer.flush() {
-            drop_pending(&self.pending, key);
             return Err(IpcError::Io(err));
         }
 
@@ -225,6 +229,11 @@ impl DaemonLauncher {
         PidRecord::read(&self.pid_path()).unwrap_or_default()
     }
 
+    /// Как [`DaemonLauncher::pid_record`], но с ошибкой чтения (битый файл — не молчим, S7).
+    pub fn pid_record_checked(&self) -> Result<Option<PidRecord>, IpcError> {
+        PidRecord::read(&self.pid_path())
+    }
+
     /// Погасить демон: `SIGTERM` по pid из `PidRecord` и ожидание до [`SHUTDOWN_TIMEOUT`].
     ///
     /// Отдельного opcode `Shutdown` в §4.5 нет, а менять opcodes нельзя — поэтому сигнал.
@@ -246,6 +255,26 @@ impl DaemonLauncher {
         }
         let deadline = Instant::now() + SHUTDOWN_TIMEOUT;
         while Instant::now() < deadline {
+            if !record.is_alive() {
+                let _ = std::fs::remove_file(self.pid_path());
+                return Ok(());
+            }
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        // S3 (docs/13 §2.3): эскалация до SIGKILL — демон с зависшей панелью
+        // не должен переживать «shutdown».
+        // SAFETY: тот же проверенный pid, что и для SIGTERM выше.
+        let rc = unsafe { libc::kill(record.pid as libc::pid_t, libc::SIGKILL) };
+        if rc != 0 {
+            let err = std::io::Error::last_os_error();
+            if err.kind() == ErrorKind::NotFound {
+                let _ = std::fs::remove_file(self.pid_path());
+                return Ok(());
+            }
+            return Err(IpcError::Io(err));
+        }
+        let kill_deadline = Instant::now() + Duration::from_secs(2);
+        while Instant::now() < kill_deadline {
             if !record.is_alive() {
                 let _ = std::fs::remove_file(self.pid_path());
                 return Ok(());
@@ -278,29 +307,58 @@ impl DaemonLauncher {
     }
 
     /// Прочитать токен или создать его (`0600`, значение — uuid ядра).
+    ///
+    /// Создание — строго с `O_EXCL` (S5, docs/13 §2.3): два одновременных создателя
+    /// не перезапишут токен друг друга; при гонке берём токен победителя. Каталог
+    /// токена создаём с `0700` (а не umask-зависимым).
     pub fn ensure_token(&self) -> Result<String, IpcError> {
         match self.read_token() {
             Ok(token) => {
-                let _ = std::fs::set_permissions(
-                    &self.token_path,
-                    std::fs::Permissions::from_mode(0o600),
-                );
+                // S7: права обязаны быть 0600 — ошибку chmod не глушим.
+                std::fs::set_permissions(&self.token_path, std::fs::Permissions::from_mode(0o600))?;
                 Ok(token)
             }
             Err(IpcError::Io(err)) if err.kind() == ErrorKind::NotFound => {
                 if let Some(parent) = self.token_path.parent() {
-                    std::fs::create_dir_all(parent)?;
+                    #[cfg(unix)]
+                    {
+                        use std::os::unix::fs::DirBuilderExt;
+                        std::fs::DirBuilder::new()
+                            .mode(0o700)
+                            .create(parent)
+                            .or_else(|e| {
+                                // каталог уже есть — ок, лишь бы права были выставлены
+                                if e.kind() == ErrorKind::AlreadyExists {
+                                    std::fs::set_permissions(
+                                        parent,
+                                        std::fs::Permissions::from_mode(0o700),
+                                    )?;
+                                    Ok(())
+                                } else {
+                                    Err(e)
+                                }
+                            })?;
+                    }
+                    #[cfg(not(unix))]
+                    {
+                        std::fs::create_dir_all(parent)?;
+                    }
                 }
                 let token = generate_token();
-                let mut file = std::fs::OpenOptions::new()
+                let open = std::fs::OpenOptions::new()
                     .write(true)
-                    .create(true)
-                    .truncate(true)
+                    .create_new(true)
                     .mode(0o600)
-                    .open(&self.token_path)?;
-                file.write_all(token.as_bytes())?;
-                file.flush()?;
-                Ok(token)
+                    .open(&self.token_path);
+                match open {
+                    Ok(mut file) => {
+                        file.write_all(token.as_bytes())?;
+                        file.flush()?;
+                        Ok(token)
+                    }
+                    Err(e) if e.kind() == ErrorKind::AlreadyExists => self.read_token(),
+                    Err(e) => Err(IpcError::Io(e)),
+                }
             }
             Err(other) => Err(other),
         }
@@ -362,14 +420,32 @@ impl PidRecord {
         Self::capture(std::process::id())
     }
 
-    /// Записать запись в файл (JSON, атомарной замены не требуется — файл один и мал).
+    /// Записать запись в файл (JSON) атомарно: tmp + fsync + rename (S5, docs/13 §2.3).
+    ///
+    /// Иначе crash ровно посередине записи оставляет битый файл, а чтение молча
+    /// превращается в `None` — и лончер рискует поднять второго демона.
     pub fn write(&self, path: &Path) -> Result<(), IpcError> {
         if let Some(parent) = path.parent() {
             std::fs::create_dir_all(parent)?;
         }
         let bytes = serde_json::to_vec(self)
             .map_err(|e| IpcError::Protocol(format!("pid record encode: {e}")))?;
-        std::fs::write(path, bytes)?;
+        let mut tmp_name = path
+            .file_name()
+            .map(|n| n.to_os_string())
+            .unwrap_or_default();
+        tmp_name.push(".tmp");
+        let tmp = path.with_file_name(tmp_name);
+        {
+            let mut file = std::fs::OpenOptions::new()
+                .write(true)
+                .create(true)
+                .truncate(true)
+                .open(&tmp)?;
+            file.write_all(&bytes)?;
+            file.sync_all()?;
+        }
+        std::fs::rename(&tmp, path)?;
         Ok(())
     }
 
@@ -514,7 +590,10 @@ fn reader_loop(
             Ok(n) => buf.extend_from_slice(&chunk[..n]),
             Err(err) if err.kind() == ErrorKind::Interrupted => continue,
             Err(err) if matches!(err.kind(), ErrorKind::WouldBlock | ErrorKind::TimedOut) => {
-                continue
+                // S3: не busy-spin — при активном read-timeout WouldBlock прилетает
+                // каждый цикл; park'аемся на 5 мс.
+                std::thread::sleep(Duration::from_millis(5));
+                continue;
             }
             Err(err) => {
                 let _ = events.send(Event::Problem(vs_model::Problem {
@@ -706,7 +785,7 @@ mod tests {
         let stub = Stub::start(&dir, |mut conn| {
             let token = conn.hello();
             assert_eq!(token, "s3cret");
-            conn.send(&wire::hello_ok(4242));
+            conn.send(&wire::hello_ok(4242).unwrap());
             let req = conn.next_frame();
             assert_eq!(req.op, Op::ListPanes);
             let info = wire::PaneInfo {
@@ -744,9 +823,9 @@ mod tests {
         let stub = Stub::start(&dir, |mut conn| {
             let token = conn.hello();
             if token.is_empty() {
-                conn.send(&wire::error_frame("unauthorized", "token required"));
+                conn.send(&wire::error_frame("unauthorized", "token required").unwrap());
             } else {
-                conn.send(&wire::hello_ok(1));
+                conn.send(&wire::hello_ok(1).unwrap());
             }
         });
 
@@ -761,7 +840,7 @@ mod tests {
         let dir = TempDir::new("silent");
         let stub = Stub::start(&dir, |mut conn| {
             let _ = conn.hello();
-            conn.send(&wire::hello_ok(7));
+            conn.send(&wire::hello_ok(7).unwrap());
             // Молчим дольше клиентского таймаута, затем закрываем соединение.
             std::thread::sleep(Duration::from_millis(400));
         });
@@ -792,7 +871,7 @@ mod tests {
         let dir = TempDir::new("create");
         let stub = Stub::start(&dir, |mut conn| {
             let _ = conn.hello();
-            conn.send(&wire::hello_ok(11));
+            conn.send(&wire::hello_ok(11).unwrap());
             let req = conn.next_frame();
             let decoded = wire::decode_request(req.op, req.key, &req.payload).expect("request");
             match decoded {
@@ -835,7 +914,7 @@ mod tests {
         let expected = payload.clone();
         let stub = Stub::start(&dir, move |mut conn| {
             let _ = conn.hello();
-            conn.send(&wire::hello_ok(12));
+            conn.send(&wire::hello_ok(12).unwrap());
             let mut collected = Vec::new();
             let mut frames = 0;
             let mut key = 0;
@@ -881,7 +960,7 @@ mod tests {
         let expected = snapshot.clone();
         let stub = Stub::start(&dir, move |mut conn| {
             let _ = conn.hello();
-            conn.send(&wire::hello_ok(13));
+            conn.send(&wire::hello_ok(13).unwrap());
             let req = conn.next_frame();
             assert_eq!(req.op, Op::Snapshot);
             let mut out = Vec::new();
@@ -915,7 +994,7 @@ mod tests {
         let target = pane(5, 0);
         let stub = Stub::start(&dir, move |mut conn| {
             let _ = conn.hello();
-            conn.send(&wire::hello_ok(14));
+            conn.send(&wire::hello_ok(14).unwrap());
             let req = conn.next_frame();
             assert_eq!(req.op, Op::ListPanes);
             for chunk in ["a", "b", "c"] {
@@ -962,9 +1041,9 @@ mod tests {
         let dir = TempDir::new("remote");
         let stub = Stub::start(&dir, |mut conn| {
             let _ = conn.hello();
-            conn.send(&wire::hello_ok(15));
+            conn.send(&wire::hello_ok(15).unwrap());
             let req = conn.next_frame();
-            let payload = wire::error_payload("spawn_failed", "no vibe binary");
+            let payload = wire::error_payload("spawn_failed", "no vibe binary").unwrap();
             let mut out = Vec::new();
             let frame = frame::Frame {
                 op: Op::Error,
@@ -1000,7 +1079,7 @@ mod tests {
         let stub = Stub::start(&dir, |mut conn| {
             let token = conn.hello();
             assert!(!token.is_empty(), "лончер обязан создать непустой токен");
-            conn.send(&wire::hello_ok(21));
+            conn.send(&wire::hello_ok(21).unwrap());
         });
         let token_path = dir.join("token");
         let launcher = DaemonLauncher {
@@ -1125,7 +1204,7 @@ mod tests {
         let target = pane(4, 2);
         let stub = Stub::start(&dir, move |mut conn| {
             let _ = conn.hello();
-            conn.send(&wire::hello_ok(16));
+            conn.send(&wire::hello_ok(16).unwrap());
             let req = conn.next_frame();
             let mut out = Vec::new();
             wire::encode_event(
@@ -1181,7 +1260,7 @@ mod tests {
         let dir = TempDir::new("close");
         let stub = Stub::start(&dir, |mut conn| {
             let _ = conn.hello();
-            conn.send(&wire::hello_ok(17));
+            conn.send(&wire::hello_ok(17).unwrap());
         });
         let client = DaemonClient::connect(&stub.path, "t").expect("connect");
         let mut events = client.events();

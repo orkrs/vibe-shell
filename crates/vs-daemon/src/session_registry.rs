@@ -228,6 +228,26 @@ impl SessionRegistry {
         lock(&self.warnings).clone()
     }
 
+    /// Выделить следующий `tab` для панели.
+    ///
+    /// Ключ кадра — 32 бита: `(tab << 16) | leaf` (`vs_ipc::key_for_pane`), поэтому
+    /// `tab > 0xFFFF` коллидировал бы с другой панелью или с `CONTROL_KEY`. По исчерпании
+    /// пространства возвращаем явную ошибку, а не усечённый ключ.
+    fn alloc_tab(&self) -> Result<u32, Problem> {
+        let tab = self.next_tab.fetch_add(1, Ordering::SeqCst);
+        if tab > 0xFFFF {
+            return Err(Problem {
+                code: ProblemCode::TooManyPanes,
+                message: format!(
+                    "достигнут лимит панелей: ключ кадра 32-битный, tab={tab} вне адресного пространства (макс. 0xFFFF)"
+                ),
+                retryable: false,
+                detail: None,
+            });
+        }
+        Ok(tab)
+    }
+
     /// Создать панель: выделить `PaneId`, запустить PTY и поток-читатель.
     ///
     /// `PaneId` выделяет демон: в `CreatePane` его нет, а `CreatePaneOk` возвращает готовый
@@ -238,7 +258,7 @@ impl SessionRegistry {
         spec: &PtySpec,
     ) -> Result<PaneId, Problem> {
         let pane = PaneId {
-            tab: TabId(self.next_tab.fetch_add(1, Ordering::SeqCst)),
+            tab: TabId(self.alloc_tab()?),
             leaf: 0,
         };
         let weak: Weak<Self> = Arc::downgrade(self);
@@ -641,5 +661,66 @@ mod reconnect {
         // Соединение живо: следующий запрос обслуживается.
         assert!(list(&mut client).is_empty());
         daemon.shutdown();
+    }
+}
+
+#[cfg(test)]
+mod tab_limit {
+    //! S1 (docs/13 §2.3): ключ кадра 32-битный, `tab > 0xFFFF` обязан отказывать,
+    //! а не коллидировать. Здесь — чистый тест `alloc_tab` без PTY.
+
+    use super::*;
+    use std::collections::HashSet;
+    use vs_ipc::key_for_pane;
+
+    #[test]
+    fn alloc_tab_refuses_beyond_16bit_and_keys_stay_unique() {
+        let registry = SessionRegistry::new(RegistryConfig::default(), Arc::new(Logger::silent()));
+        let mut keys = HashSet::new();
+        let mut ok = 0usize;
+        let mut refused = 0usize;
+        for _ in 0..70_000 {
+            match registry.alloc_tab() {
+                Ok(tab) => {
+                    ok += 1;
+                    let pane = PaneId {
+                        tab: TabId(tab),
+                        leaf: 0,
+                    };
+                    assert!(keys.insert(key_for_pane(pane)), "дубль ключа для tab={tab}");
+                }
+                Err(problem) => {
+                    refused += 1;
+                    assert_eq!(problem.code, ProblemCode::TooManyPanes);
+                    assert!(!problem.retryable);
+                }
+            }
+        }
+        // tab начинаются с 1: доступны 1..=0xFFFF, дальше — отказ.
+        assert_eq!(ok, 0xFFFF);
+        assert_eq!(refused, 70_000 - 0xFFFF);
+        assert_eq!(keys.len(), ok);
+    }
+
+    #[test]
+    fn key_for_pane_boundary_is_injective() {
+        // границы: последний валидный tab и leaf=0xFFFF не пересекаются с CONTROL_KEY
+        let edge = [
+            PaneId {
+                tab: TabId(1),
+                leaf: 0,
+            },
+            PaneId {
+                tab: TabId(0xFFFF),
+                leaf: 0,
+            },
+            PaneId {
+                tab: TabId(0xFFFF),
+                leaf: 0xFFFF,
+            },
+        ];
+        let keys: HashSet<u32> = edge.iter().map(|&p| key_for_pane(p)).collect();
+        assert_eq!(keys.len(), edge.len());
+        assert!(keys.iter().all(|&k| k != vs_ipc::wire::CONTROL_KEY));
     }
 }

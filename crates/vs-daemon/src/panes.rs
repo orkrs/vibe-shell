@@ -67,6 +67,12 @@ struct PaneShared {
     exit: Mutex<Option<ExitInfo>>,
     alive: AtomicBool,
     finished: AtomicBool,
+    /// `close()` уже начал гасить процесс: читатель на EOF не эмитит свой `Exit`,
+    /// а берёт код возврата, сохранённый `close()` (S5, docs/13 §2.3).
+    closing: AtomicBool,
+    /// Сериализует цепочку «closing → kill → wait → save exit → finish» между
+    /// `close()` и потоком-читателем, чтобы `Exit` эмитился ровно один раз с реальным кодом.
+    exit_lock: Mutex<()>,
 }
 
 /// Одна панель: процесс в PTY, его экран и поток-читатель.
@@ -133,6 +139,8 @@ impl Pane {
             exit: Mutex::new(None),
             alive: AtomicBool::new(true),
             finished: AtomicBool::new(false),
+            closing: AtomicBool::new(false),
+            exit_lock: Mutex::new(()),
         });
 
         let thread_shared = Arc::clone(&shared);
@@ -296,7 +304,11 @@ impl Pane {
         if let Some(mut writer) = lock(&self.shared.writer).take() {
             let _ = writer.flush();
         }
+        // S5 (docs/13 §2.3): closing выставляем под exit_lock ДО kill — поток-читатель,
+        // увидевший EOF, возьмёт сохранённый здесь код возврата вместо `ExitInfo{None,None}`.
         let exit = {
+            let _guard = lock(&self.shared.exit_lock);
+            self.shared.closing.store(true, Ordering::SeqCst);
             let mut process = lock(&self.shared.process);
             match process.take() {
                 Some(mut process) => {
@@ -306,9 +318,12 @@ impl Pane {
                             self.pane
                         ));
                     }
-                    Some(process.wait_blocking())
+                    // S3: wait с дедлайном — D-state процесс не должен вешать close() навсегда.
+                    let info = process.wait_blocking_timeout(EXIT_WAIT);
+                    *lock(&self.shared.exit) = Some(info);
+                    Some(info)
                 }
-                None => None,
+                None => *lock(&self.shared.exit),
             }
         };
         finish(&self.shared, &self.sink, &self.log, exit);
@@ -398,24 +413,44 @@ fn reader_loop(
         }
     }
     let exit = {
-        let mut process = lock(&shared.process);
-        poll_exit(process.as_mut(), EXIT_WAIT)
+        // S5: вся цепочка под exit_lock, чтобы с `close()` не было гонки за `finished`.
+        let _guard = lock(&shared.exit_lock);
+        if shared.closing.load(Ordering::SeqCst) {
+            // close() уже гасит процесс — берём его код возврата (или None, если он ещё в wait).
+            *lock(&shared.exit)
+        } else {
+            poll_exit(&shared, EXIT_WAIT)
+        }
     };
     finish(&shared, &sink, &log, exit);
 }
 
-/// Дождаться кода возврата: `try_wait` в цикле с дедлайном (без busy-wait и без вечного ожидания).
-fn poll_exit(process: Option<&mut PtyProcess>, timeout: Duration) -> Option<ExitInfo> {
-    let process = process?;
+/// Дождаться кода возврата: `try_wait` в цикле с дедлайном.
+///
+/// S5 (docs/13 §2.3): мьютекс `process` захватывается только на один `try_wait`,
+/// а не на весь цикл — иначе `resize`/`close` блокировались бы до 2 с. На каждой
+/// итерации проверяем `closing`: если `close()` начал гасить процесс, выходим сразу.
+fn poll_exit(shared: &PaneShared, timeout: Duration) -> Option<ExitInfo> {
     let deadline = std::time::Instant::now() + timeout;
     loop {
-        match process.try_wait() {
+        if shared.closing.load(Ordering::SeqCst) {
+            return *lock(&shared.exit);
+        }
+        let result = {
+            let mut process = lock(&shared.process);
+            match process.as_mut() {
+                Some(process) => process.try_wait(),
+                // close() забрал процесс — его код возврата уже в shared.exit
+                None => return *lock(&shared.exit),
+            }
+        };
+        match result {
             Ok(Some(info)) => return Some(info),
             Ok(None) => {}
-            Err(_) => return None,
+            Err(_) => return *lock(&shared.exit),
         }
         if std::time::Instant::now() >= deadline {
-            return None;
+            return *lock(&shared.exit);
         }
         std::thread::sleep(Duration::from_millis(2));
     }
@@ -426,7 +461,8 @@ fn finish(shared: &PaneShared, sink: &PaneSink, log: &Logger, exit: Option<ExitI
     if shared.finished.swap(true, Ordering::SeqCst) {
         return;
     }
-    let exit = exit.unwrap_or(ExitInfo {
+    // S5: предпочитаем реальный код возврата, сохранённый close(), «пустому» из читателя.
+    let exit = exit.or(*lock(&shared.exit)).unwrap_or(ExitInfo {
         code: None,
         signal: None,
     });

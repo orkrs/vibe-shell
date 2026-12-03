@@ -272,10 +272,17 @@ pub fn decode(buf: &mut &[u8]) -> Result<Option<FrameOwned>, IpcError> {
 
 /// Ключ панели для поля `key`: `(tab << 16) | leaf` (§4.5).
 ///
-/// `tab` занимает старшие 16 бит, поэтому значения больше `0xFFFF` усекаются — `TabId`
-/// в этой схеме адресует не более 65536 вкладок.
+/// `tab` занимает старшие 16 бит, поэтому допустимы только `tab <= 0xFFFF` — большее
+/// значение молча бы коллидировало с другой панелью или с `CONTROL_KEY`. Демон выделяет
+/// `tab` через [`crate`]-registry с лимитом `0xFFFF` и отказывает в создании панели
+/// (`ProblemCode::TooManyPanes`) вместо усечения; здесь — только защита по месту.
 #[must_use]
 pub fn key_for_pane(pane: PaneId) -> u32 {
+    debug_assert!(
+        pane.tab.0 <= 0xFFFF,
+        "tab {} выходит за 16-битное адресное пространство ключа кадра",
+        pane.tab.0
+    );
     ((pane.tab.0 & 0xFFFF) << 16) | u32::from(pane.leaf)
 }
 

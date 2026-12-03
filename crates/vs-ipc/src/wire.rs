@@ -277,9 +277,11 @@ fn from_json<T: for<'de> Deserialize<'de>>(bytes: &[u8]) -> Result<T, IpcError> 
 // ---------------------------------------------------------------------------
 
 /// `Hello` с токеном (§4.5: токен обязателен, иначе `Error{code:"unauthorized"}`).
-pub fn hello_request(token: &str) -> Vec<u8> {
+///
+/// S7 (docs/13 §2.3): ошибка сериализации возвращается, а не уходит пустым payload.
+pub fn hello_request(token: &str) -> Result<Vec<u8>, IpcError> {
     let payload = serde_json::json!({ "token": token, "protocol": crate::PROTOCOL_VERSION });
-    let bytes = serde_json::to_vec(&payload).unwrap_or_default();
+    let bytes = to_json(&payload)?;
     let mut out = Vec::with_capacity(crate::HEADER_LEN + bytes.len());
     encode(
         &Frame {
@@ -289,7 +291,7 @@ pub fn hello_request(token: &str) -> Vec<u8> {
         },
         &mut out,
     );
-    out
+    Ok(out)
 }
 
 /// Разобрать `Hello` в токен.
@@ -306,12 +308,11 @@ pub fn decode_hello(payload: &[u8]) -> Result<String, IpcError> {
 }
 
 /// `HelloOk` демона: протокол и pid (pid нужен клиенту для лога и `PidRecord`-сверки).
-pub fn hello_ok(pid: u32) -> Vec<u8> {
+pub fn hello_ok(pid: u32) -> Result<Vec<u8>, IpcError> {
     let payload = to_json(&HelloOkPayload {
         protocol: crate::PROTOCOL_VERSION,
         pid,
-    })
-    .unwrap_or_default();
+    })?;
     let mut out = Vec::new();
     encode(
         &Frame {
@@ -321,7 +322,7 @@ pub fn hello_ok(pid: u32) -> Vec<u8> {
         },
         &mut out,
     );
-    out
+    Ok(out)
 }
 
 /// Разобрать `HelloOk` в pid демона.
@@ -331,8 +332,8 @@ pub fn decode_hello_ok(payload: &[u8]) -> Result<(u8, u32), IpcError> {
 }
 
 /// `Error`-кадр с кодом и сообщением.
-pub fn error_frame(code: &str, message: &str) -> Vec<u8> {
-    let payload = error_payload(code, message);
+pub fn error_frame(code: &str, message: &str) -> Result<Vec<u8>, IpcError> {
+    let payload = error_payload(code, message)?;
     let mut out = Vec::new();
     encode(
         &Frame {
@@ -342,16 +343,17 @@ pub fn error_frame(code: &str, message: &str) -> Vec<u8> {
         },
         &mut out,
     );
-    out
+    Ok(out)
 }
 
 /// Payload `Error`-кадра: `{"code": "...", "message": "..."}`.
-pub fn error_payload(code: &str, message: &str) -> Vec<u8> {
+///
+/// S7: сериализация не «проглатывается» в пустой payload — ошибка уходит вызывающему.
+pub fn error_payload(code: &str, message: &str) -> Result<Vec<u8>, IpcError> {
     to_json(&ErrorPayload {
         code: code.to_owned(),
         message: message.to_owned(),
     })
-    .unwrap_or_default()
 }
 
 /// Разобрать payload `Error`-кадра в [`IpcError`].
@@ -487,6 +489,13 @@ pub fn decode_request(op: Op, key: u32, payload: &[u8]) -> Result<Request, IpcEr
         }
         Op::Resize => {
             let parsed: ResizePayload = from_json(payload)?;
+            // S7 (docs/13 §2.3): нулевой размер ломает парсер экрана (NoParser) — валидируем здесь.
+            if parsed.rows == 0 || parsed.cols == 0 {
+                return Err(IpcError::Protocol(format!(
+                    "resize с нулевым размером: {}x{}",
+                    parsed.rows, parsed.cols
+                )));
+            }
             Ok(Request::Resize {
                 pane: parsed.pane,
                 rows: parsed.rows,
@@ -610,7 +619,7 @@ pub fn encode_event(event: &Event, out: &mut Vec<u8>) -> Result<(), IpcError> {
             let payload = error_payload(
                 problem.detail.as_deref().unwrap_or("internal"),
                 &problem.message,
-            );
+            )?;
             push_json(out, Op::Error, CONTROL_KEY, payload);
         }
     }
@@ -956,7 +965,7 @@ mod tests {
 
     #[test]
     fn hello_carries_token_and_protocol() {
-        let frame_bytes = hello_request("tok-1");
+        let frame_bytes = hello_request("tok-1").unwrap();
         let mut cursor: &[u8] = &frame_bytes;
         let frame = crate::decode(&mut cursor).expect("decode").expect("frame");
         assert_eq!(frame.op, Op::Hello);
@@ -972,7 +981,7 @@ mod tests {
 
     #[test]
     fn hello_ok_and_error_frames() {
-        let frame_bytes = hello_ok(777);
+        let frame_bytes = hello_ok(777).unwrap();
         let mut cursor: &[u8] = &frame_bytes;
         let frame = crate::decode(&mut cursor).expect("decode").expect("frame");
         assert_eq!(frame.op, Op::HelloOk);
@@ -981,21 +990,21 @@ mod tests {
             (crate::PROTOCOL_VERSION, 777)
         );
 
-        match decode_error(&error_payload("unauthorized", "no token")) {
+        match decode_error(&error_payload("unauthorized", "no token").unwrap()) {
             IpcError::Unauthorized => {}
             other => panic!("ожидали Unauthorized, получили {other:?}"),
         }
-        match decode_error(&error_payload("pane_not_found", "pane t1:0")) {
+        match decode_error(&error_payload("pane_not_found", "pane t1:0").unwrap()) {
             IpcError::Remote { code, .. } => assert_eq!(code, "pane_not_found"),
             other => panic!("ожидали Remote, получили {other:?}"),
         }
 
-        let problem = error_to_problem(&error_payload("spawn_failed", "boom"));
+        let problem = error_to_problem(&error_payload("spawn_failed", "boom").unwrap());
         assert_eq!(problem.code, ProblemCode::SpawnFailed);
         assert!(problem.retryable);
-        let io = error_to_problem(&error_payload("io", "disk"));
+        let io = error_to_problem(&error_payload("io", "disk").unwrap());
         assert_eq!(io.code, ProblemCode::Io);
-        let unknown = error_to_problem(&error_payload("wat", "?"));
+        let unknown = error_to_problem(&error_payload("wat", "?").unwrap());
         assert_eq!(unknown.code, ProblemCode::Internal);
         assert!(!unknown.retryable);
         assert_eq!(
@@ -1004,7 +1013,7 @@ mod tests {
         );
 
         // error_frame — целый кадр, а не payload.
-        let mut cursor: &[u8] = &error_frame("unauthorized", "bad");
+        let mut cursor: &[u8] = &error_frame("unauthorized", "bad").unwrap();
         let frame = crate::decode(&mut cursor).expect("decode").expect("frame");
         assert_eq!(frame.op, Op::Error);
         assert!(matches!(
@@ -1049,7 +1058,7 @@ mod tests {
         let frame = FrameOwned {
             op: Op::Error,
             key: 0,
-            payload: error_payload("unauthorized", "x"),
+            payload: error_payload("unauthorized", "x").unwrap(),
         };
         assert!(matches!(classify(&frame, 0), Err(IpcError::Unauthorized)));
     }

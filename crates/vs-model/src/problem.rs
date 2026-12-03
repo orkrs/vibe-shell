@@ -33,6 +33,8 @@ pub enum ProblemCode {
     Io,
     /// Внутренняя ошибка оболочки.
     Internal,
+    /// Исчерпано адресное пространство панелей (ключ кадра — 32 бита, §4.5).
+    TooManyPanes,
 }
 
 impl ProblemCode {
@@ -51,6 +53,7 @@ impl ProblemCode {
             ProblemCode::NotFound => "not_found",
             ProblemCode::Io => "io",
             ProblemCode::Internal => "internal",
+            ProblemCode::TooManyPanes => "too_many_panes",
         }
     }
 }
@@ -134,6 +137,7 @@ mod tests {
             (ProblemCode::NotFound, "not_found"),
             (ProblemCode::Io, "io"),
             (ProblemCode::Internal, "internal"),
+            (ProblemCode::TooManyPanes, "too_many_panes"),
         ];
         for (code, text) in cases {
             let problem = Problem {

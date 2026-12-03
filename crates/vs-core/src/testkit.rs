@@ -26,19 +26,13 @@ pub(crate) const TEST_NOW_MS: i64 = 1_700_000_000_000;
 /// Простейший исполнитель будущего: только для тестов и только для фьючерсов,
 /// которые не ждут I/O (весь CORE-код синхронный по сути). `sleep` не используется (§8.4).
 pub(crate) fn block_on<F: Future>(future: F) -> F::Output {
-    let mut context = Context::from_waker(Waker::noop());
-    let mut future = Box::pin(future);
-    let mut spins = 0_u32;
-    loop {
-        match future.as_mut().poll(&mut context) {
-            Poll::Ready(value) => return value,
-            Poll::Pending => {
-                spins += 1;
-                assert!(spins < 1_000_000, "фьючерс не завершился и не ждёт I/O");
-                std::thread::yield_now();
-            }
-        }
-    }
+    // S2 (docs/13 §2.3): настоящий current_thread рантайм — async-методы ядра
+    // используют `tokio::task::spawn_blocking`, а он вне рантайма падает.
+    let rt = tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+        .expect("tokio current_thread runtime");
+    rt.block_on(future)
 }
 
 /// Временный каталог, удаляемый вместе с тестом (каждый тест — свой, §8.4).

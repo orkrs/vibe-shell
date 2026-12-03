@@ -184,7 +184,16 @@ impl PaneTransport for DaemonTransport {
     fn ensure(&mut self) -> Result<DaemonHealth, Problem> {
         if let Some(pid) = self.client.as_ref().map(DaemonClient::daemon_pid) {
             let panes = self.pane_count();
-            return Ok(DaemonHealth::Ready { pid, panes });
+            // S5 (docs/13 §2.3): pane_count() мог fatally отключить клиента
+            // (call внутри list_panes выставляет self.client = None) — тогда не врём
+            // «Ready со старым pid», а падаем ниже в переподключение.
+            if let Some(client) = self.client.as_ref() {
+                return Ok(DaemonHealth::Ready {
+                    pid: client.daemon_pid(),
+                    panes,
+                });
+            }
+            let _ = pid;
         }
         if self.daemon_bin.is_none() {
             return Err(Problem {
@@ -613,32 +622,35 @@ impl crate::AppCore {
     /// [`ProblemCode::NotFound`] — сессии нет в каталоге; [`ProblemCode::SpawnFailed`] —
     /// субагент (его резюмировать нельзя, SP-3).
     pub async fn open_session(&self, mode: OpenMode) -> Result<OpenResult, Problem> {
-        self.inner.open_session(mode)
+        self.offload(move |inner| inner.open_session(mode)).await
     }
 
     /// Закрыть панель (процесс добивает демон; PTY не наш).
     pub async fn close_pane(&self, pane: PaneId) -> Result<(), Problem> {
-        self.inner.close_pane(pane)
+        self.offload(move |inner| inner.close_pane(pane)).await
     }
 
     /// Записать байты клавиатуры/вставки в PTY панели.
     pub async fn pane_write(&self, pane: PaneId, bytes: &[u8]) -> Result<(), Problem> {
-        self.inner.pane_write(pane, bytes)
+        let bytes = bytes.to_vec();
+        self.offload(move |inner| inner.pane_write(pane, &bytes))
+            .await
     }
 
     /// Изменить размер PTY панели (`TIOCSWINSZ` ⇒ `SIGWINCH`, DoD-4).
     pub async fn pane_resize(&self, pane: PaneId, rows: u16, cols: u16) -> Result<(), Problem> {
-        self.inner.pane_resize(pane, rows, cols)
+        self.offload(move |inner| inner.pane_resize(pane, rows, cols))
+            .await
     }
 
     /// Снапшот экрана панели для восстановления (DoD-5).
     pub async fn pane_snapshot(&self, pane: PaneId) -> Result<Snapshot, Problem> {
-        self.inner.pane_snapshot(pane)
+        self.offload(move |inner| inner.pane_snapshot(pane)).await
     }
 
     /// Кредитное подтверждение полученных байтов (R-8).
     pub async fn pane_ack(&self, pane: PaneId, bytes: u32) -> Result<(), Problem> {
-        self.inner.pane_ack(pane, bytes)
+        self.offload(move |inner| inner.pane_ack(pane, bytes)).await
     }
 }
 

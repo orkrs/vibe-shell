@@ -247,7 +247,8 @@ export type ProblemCode =
   | 'StoreUnavailable'
   | 'NotFound'
   | 'Io'
-  | 'Internal';
+  | 'Internal'
+  | 'TooManyPanes';
 
 /** Проблема для человека; «повторить» — только при `retryable`. */
 export interface Problem {
@@ -461,6 +462,7 @@ const ENUMS: Record<string, Record<string, Record<string, Spec> | null>> = {
     NotFound: null,
     Io: null,
     Internal: null,
+    TooManyPanes: null,
   },
   OpenMode: {
     Resume: { session_id: 'string' },

@@ -454,7 +454,11 @@ impl Inner {
         let probed = {
             let mut transport = lock(&self.transport);
             match transport.ensure() {
-                Ok(health) => Ok((health, transport.list_panes().unwrap_or_default())),
+                Ok(health) => match transport.list_panes() {
+                    // S7 (docs/13 §2.3): ошибка демона — не «0 панелей», а явная проблема.
+                    Ok(panes) => Ok((health, panes)),
+                    Err(problem) => Err(problem),
+                },
                 Err(problem) => Err(problem),
             }
         };
@@ -564,6 +568,25 @@ impl std::fmt::Debug for AppCore {
 }
 
 impl AppCore {
+    /// S2 (docs/13 §2.3): блокирующее тело выполняется на пуле `spawn_blocking`,
+    /// а не на рабочем потоке tokio — скан `~/.vibe`, fsync `state.json` и синхронные
+    /// вызовы демона с таймаутами (до 15 с) не должны занимать воркеры рантайма.
+    pub(crate) async fn offload<T, F>(&self, f: F) -> Result<T, Problem>
+    where
+        T: Send + 'static,
+        F: FnOnce(Arc<Inner>) -> Result<T, Problem> + Send + 'static,
+    {
+        let inner = Arc::clone(&self.inner);
+        tokio::task::spawn_blocking(move || f(inner))
+            .await
+            .map_err(|err| Problem {
+                code: ProblemCode::Internal,
+                message: format!("spawn_blocking join: {err}"),
+                retryable: true,
+                detail: None,
+            })?
+    }
+
     /// Собрать ядро на реальном транспорте демона (T21).
     ///
     /// Демон поднимается лениво: если `daemon_bin == None` или `vsd` не отвечает,
@@ -626,7 +649,14 @@ impl AppCore {
             Ok(health) => {
                 let panes = {
                     let mut transport = lock(&inner.transport);
-                    transport.list_panes().unwrap_or_default()
+                    // S7: при ошибке — предупреждение, а не молчаливый пустой список.
+                    match transport.list_panes() {
+                        Ok(panes) => panes,
+                        Err(problem) => {
+                            inner.push_warning(format!("демон list_panes: {}", problem.message));
+                            Vec::new()
+                        }
+                    }
                 };
                 let mut core = lock(&inner.core);
                 core.daemon = health;
@@ -677,7 +707,7 @@ impl AppCore {
 
     /// Перечитать доску из `~/.vibe` явно (`Mod+R`, восстановление после ошибки).
     pub async fn refresh_board(&self) -> Result<(), Problem> {
-        self.inner.refresh()
+        self.offload(|inner| inner.refresh()).await
     }
 
     /// Что доступно в UI сейчас (R-4).
@@ -712,13 +742,14 @@ impl AppCore {
 
     /// Зафиксировать пин сессии (`pin` в v0.1 — локальный, факт §5.5/план §2.2).
     pub async fn set_pin(&self, session_id: &SessionId, pinned: bool) -> Result<(), Problem> {
-        {
-            let mut core = lock(&self.inner.core);
-            core.ui.set_pinned(session_id, pinned);
-        }
-        self.inner.save_ui()?;
-        self.inner.emit(AppEvent::Board(self.inner.snapshot()));
-        Ok(())
+        let session_id = session_id.clone();
+        self.offload(move |inner| {
+            lock(&inner.core).ui.set_pinned(&session_id, pinned);
+            inner.save_ui()?;
+            inner.emit(AppEvent::Board(inner.snapshot()));
+            Ok(())
+        })
+        .await
     }
 
     /// Задать алиас сессии (`None` — снять). Хранится только в `state.json`.
@@ -727,13 +758,14 @@ impl AppCore {
         session_id: &SessionId,
         alias: Option<String>,
     ) -> Result<(), Problem> {
-        {
-            let mut core = lock(&self.inner.core);
-            core.ui.set_alias(session_id, alias);
-        }
-        self.inner.save_ui()?;
-        self.inner.emit(AppEvent::Board(self.inner.snapshot()));
-        Ok(())
+        let session_id = session_id.clone();
+        self.offload(move |inner| {
+            lock(&inner.core).ui.set_alias(&session_id, alias);
+            inner.save_ui()?;
+            inner.emit(AppEvent::Board(inner.snapshot()));
+            Ok(())
+        })
+        .await
     }
 
     /// Пометить сессию архивной локально (файлы Vibe не трогаются).
@@ -742,39 +774,47 @@ impl AppCore {
         session_id: &SessionId,
         archived: bool,
     ) -> Result<(), Problem> {
-        {
-            let mut core = lock(&self.inner.core);
-            core.ui.set_archived(session_id, archived);
-        }
-        self.inner.save_ui()?;
-        self.inner.emit(AppEvent::Board(self.inner.snapshot()));
-        Ok(())
+        let session_id = session_id.clone();
+        self.offload(move |inner| {
+            lock(&inner.core).ui.set_archived(&session_id, archived);
+            inner.save_ui()?;
+            inner.emit(AppEvent::Board(inner.snapshot()));
+            Ok(())
+        })
+        .await
     }
 
     /// Добавить вкладку сессии (T29).
     pub async fn tab_add(&self, session_id: &SessionId, kind: TabKind) -> Result<TabId, Problem> {
-        let has_children = {
-            let core = lock(&self.inner.core);
-            session_has_children(&core, session_id)
-        };
-        let id = {
-            let mut core = lock(&self.inner.core);
-            tabs::add(&mut core.ui, session_id, kind, has_children).map_err(Problem::from)?
-        };
-        self.inner.save_ui()?;
-        self.inner.emit(AppEvent::Board(self.inner.snapshot()));
-        Ok(id)
+        let session_id = session_id.clone();
+        self.offload(move |inner| {
+            let has_children = {
+                let core = lock(&inner.core);
+                session_has_children(&core, &session_id)
+            };
+            let id = {
+                let mut core = lock(&inner.core);
+                tabs::add(&mut core.ui, &session_id, kind, has_children).map_err(Problem::from)?
+            };
+            inner.save_ui()?;
+            inner.emit(AppEvent::Board(inner.snapshot()));
+            Ok(id)
+        })
+        .await
     }
 
     /// Закрыть вкладку (T29). Последнюю вкладку сессии закрыть нельзя.
     pub async fn tab_close(&self, tab: TabId) -> Result<(), Problem> {
-        {
-            let mut core = lock(&self.inner.core);
-            tabs::close(&mut core.ui, tab).map_err(Problem::from)?;
-        }
-        self.inner.save_ui()?;
-        self.inner.emit(AppEvent::Board(self.inner.snapshot()));
-        Ok(())
+        self.offload(move |inner| {
+            {
+                let mut core = lock(&inner.core);
+                tabs::close(&mut core.ui, tab).map_err(Problem::from)?;
+            }
+            inner.save_ui()?;
+            inner.emit(AppEvent::Board(inner.snapshot()));
+            Ok(())
+        })
+        .await
     }
 
     /// Разделить панель: новая панель — представление **той же** сессии (И1, T30).
@@ -784,24 +824,30 @@ impl AppCore {
         dir: SplitDir,
         ratio: f32,
     ) -> Result<PaneId, Problem> {
-        let new_pane = {
-            let mut core = lock(&self.inner.core);
-            tabs::split(&mut core.ui, at, dir, ratio).map_err(Problem::from)?
-        };
-        self.inner.save_ui()?;
-        self.inner.emit(AppEvent::Board(self.inner.snapshot()));
-        Ok(new_pane)
+        self.offload(move |inner| {
+            let new_pane = {
+                let mut core = lock(&inner.core);
+                tabs::split(&mut core.ui, at, dir, ratio).map_err(Problem::from)?
+            };
+            inner.save_ui()?;
+            inner.emit(AppEvent::Board(inner.snapshot()));
+            Ok(new_pane)
+        })
+        .await
     }
 
     /// Изменить `ratio` ближайшего сплита (И5, T30).
     pub async fn set_ratio(&self, at: PaneId, ratio: f32) -> Result<(), Problem> {
-        {
-            let mut core = lock(&self.inner.core);
-            tabs::set_ratio(&mut core.ui, at, ratio).map_err(Problem::from)?;
-        }
-        self.inner.save_ui()?;
-        self.inner.emit(AppEvent::Board(self.inner.snapshot()));
-        Ok(())
+        self.offload(move |inner| {
+            {
+                let mut core = lock(&inner.core);
+                tabs::set_ratio(&mut core.ui, at, ratio).map_err(Problem::from)?;
+            }
+            inner.save_ui()?;
+            inner.emit(AppEvent::Board(inner.snapshot()));
+            Ok(())
+        })
+        .await
     }
 
     /// Остановить ядро: фоновое обновление доски останавливается, соединение с демоном

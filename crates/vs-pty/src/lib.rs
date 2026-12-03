@@ -358,6 +358,51 @@ impl PtyProcess {
         }
     }
 
+    /// Как [`PtyProcess::wait_blocking`], но с дедлайном (S3, docs/13 §2.3).
+    ///
+    /// Процесс в D-state не умирает даже от SIGKILL — без таймаута `close()` зависал бы
+    /// навсегда. По дедлайну возвращаем «код неизвестен», но зомби не оставляем: делаем
+    /// финальный `try_wait`, а если ребёнок всё ещё жив — `SIGKILL` и короткий spin.
+    pub fn wait_blocking_timeout(mut self, timeout: Duration) -> ExitInfo {
+        if let Some(info) = self.exited {
+            return info;
+        }
+        let deadline = std::time::Instant::now() + timeout;
+        loop {
+            match self.child.try_wait() {
+                Ok(Some(status)) => {
+                    let info = exit_info(status);
+                    self.exited = Some(info);
+                    return info;
+                }
+                Ok(None) => {}
+                Err(_) => {
+                    return ExitInfo {
+                        code: None,
+                        signal: None,
+                    }
+                }
+            }
+            if std::time::Instant::now() >= deadline {
+                // Не зависать вечно: добиваем и возвращаем «неизвестно».
+                let _ = self.signal_group(libc::SIGKILL);
+                for _ in 0..50 {
+                    if let Ok(Some(status)) = self.child.try_wait() {
+                        let info = exit_info(status);
+                        self.exited = Some(info);
+                        return info;
+                    }
+                    std::thread::sleep(Duration::from_millis(20));
+                }
+                return ExitInfo {
+                    code: None,
+                    signal: None,
+                };
+            }
+            std::thread::sleep(Duration::from_millis(5));
+        }
+    }
+
     fn signal_group(&self, signo: libc::c_int) -> Result<(), PtyError> {
         let pid = self.pid as libc::pid_t;
         let target = if self.detached { -pid } else { pid };

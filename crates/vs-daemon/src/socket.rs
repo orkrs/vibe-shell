@@ -46,6 +46,12 @@ const POLL_INTERVAL_MS: i32 = 250;
 const OUT_QUEUE: usize = 256;
 /// Размер порции чтения кадров клиента.
 const CLIENT_READ_CHUNK: usize = 64 * 1024;
+/// Лимит одновременных клиентов (S3, docs/13 §2.3): «тихий» клиент не плодит потоки вечно.
+const MAX_CLIENTS: usize = 16;
+/// Idle-timeout чтения клиента: соединение, молчащее дольше, отключается (S3).
+const CLIENT_IDLE_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(300);
+/// Write-timeout потока-писателя: запись в зависшее соединение не висит вечно (S3).
+const CLIENT_WRITE_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(10);
 
 /// Демон, занявший сокет: реестр панелей, сокет, токен и `PidRecord`.
 ///
@@ -96,15 +102,23 @@ impl BoundDaemon {
         // 2. Чужой живой демон и устаревший сокет.
         let launcher = launcher_for(&cfg);
         let pid_path = launcher.pid_path();
-        if let Some(record) = launcher.pid_record() {
-            if record.is_alive() {
-                log.warn(&format!(
-                    "daemon.already_running pid={} socket={}",
-                    record.pid,
-                    cfg.socket_path.display()
-                ));
-                return Err(DaemonError::AlreadyRunning(cfg.socket_path.clone()));
+        // S7: битый pid-файл — не молчим, а логируем (иначе «нет записи» выглядит как «нет демона»).
+        match launcher.pid_record_checked() {
+            Ok(Some(record)) => {
+                if record.is_alive() {
+                    log.warn(&format!(
+                        "daemon.already_running pid={} socket={}",
+                        record.pid,
+                        cfg.socket_path.display()
+                    ));
+                    return Err(DaemonError::AlreadyRunning(cfg.socket_path.clone()));
+                }
             }
+            Ok(None) => {}
+            Err(err) => log.warn(&format!(
+                "daemon.pid_record_broken path={} error={err}",
+                pid_path.display()
+            )),
         }
         if cfg.socket_path.exists() {
             match UnixStream::connect(&cfg.socket_path) {
@@ -241,6 +255,14 @@ impl BoundDaemon {
 
     /// Принять соединение: рукопожатие и сессия клиента — в отдельном потоке.
     fn accept(&self, stream: UnixStream) {
+        // S3 (docs/13 §2.3): лимит клиентов — иначе каждый «тихий» клиент держит 2 потока вечно.
+        if self.registry.client_count() >= MAX_CLIENTS {
+            self.log.warn(&format!(
+                "daemon.client_limit_reached clients={} max={MAX_CLIENTS} — соединение отклонено",
+                self.registry.client_count()
+            ));
+            return;
+        }
         let token = self.token.clone();
         let pid = self.pid_record.pid;
         let registry = Arc::clone(&self.registry);
@@ -322,12 +344,15 @@ fn load_or_create_token(path: &Path) -> Result<String, DaemonError> {
         Ok(raw) => {
             let token = raw.trim().to_owned();
             if token.is_empty() {
-                return Err(DaemonError::PidRecord(format!(
+                // B4 (docs/13 §2.5): пустой токен — это не «pid record», а протокольная ошибка.
+                return Err(DaemonError::Ipc(IpcError::Protocol(format!(
                     "пустой файл токена: {}",
                     path.display()
-                )));
+                ))));
             }
-            let _ = std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o600));
+            // S7: права обязаны быть 0600 — ошибку chmod не глушим.
+            std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o600))
+                .map_err(|error| DaemonError::io(path, error))?;
             Ok(token)
         }
         Err(error) if error.kind() == ErrorKind::NotFound => {
@@ -335,17 +360,25 @@ fn load_or_create_token(path: &Path) -> Result<String, DaemonError> {
                 prepare_dir(parent)?;
             }
             let token = generate_token();
-            let mut file = OpenOptions::new()
+            // S5: O_EXCL — при гонке двух создателей токен не перезапишется молча.
+            let open = OpenOptions::new()
                 .write(true)
-                .create(true)
-                .truncate(true)
+                .create_new(true)
                 .mode(0o600)
-                .open(path)
-                .map_err(|error| DaemonError::io(path, error))?;
-            file.write_all(token.as_bytes())
-                .map_err(|error| DaemonError::io(path, error))?;
-            file.flush().map_err(|error| DaemonError::io(path, error))?;
-            Ok(token)
+                .open(path);
+            match open {
+                Ok(mut file) => {
+                    file.write_all(token.as_bytes())
+                        .map_err(|error| DaemonError::io(path, error))?;
+                    file.flush().map_err(|error| DaemonError::io(path, error))?;
+                    Ok(token)
+                }
+                Err(e) if e.kind() == ErrorKind::AlreadyExists => {
+                    // кто-то создал первым — читаем его токен
+                    load_or_create_token(path)
+                }
+                Err(error) => Err(DaemonError::io(path, error)),
+            }
         }
         Err(error) => Err(DaemonError::io(path, error)),
     }
@@ -403,21 +436,24 @@ fn handshake(mut stream: UnixStream, token: &str, pid: u32) -> Result<UnixStream
                     Op::Hello => {
                         let presented = wire::decode_hello(&frame.payload)?;
                         if !token_matches(presented.as_bytes(), token.as_bytes()) {
-                            let _ = stream
-                                .write_all(&wire::error_frame("unauthorized", "token mismatch"));
-                            let _ = stream.flush();
+                            // S7: ошибку кодирования кадра не глушим — это баг протокола.
+                            if let Ok(frame) = wire::error_frame("unauthorized", "token mismatch") {
+                                let _ = stream.write_all(&frame);
+                                let _ = stream.flush();
+                            }
                             return Err(IpcError::Unauthorized);
                         }
-                        stream.write_all(&wire::hello_ok(pid))?;
+                        stream.write_all(&wire::hello_ok(pid)?)?;
                         stream.flush()?;
                         stream.set_read_timeout(None)?;
                         return Ok(stream);
                     }
                     Op::Error => return Err(wire::decode_error(&frame.payload)),
                     other => {
-                        let _ = stream
-                            .write_all(&wire::error_frame("protocol", "hello expected first"));
-                        let _ = stream.flush();
+                        if let Ok(frame) = wire::error_frame("protocol", "hello expected first") {
+                            let _ = stream.write_all(&frame);
+                            let _ = stream.flush();
+                        }
                         return Err(IpcError::Protocol(format!("op {other:?} до Hello")));
                     }
                 }
@@ -454,6 +490,10 @@ fn client_session(registry: Arc<SessionRegistry>, mut stream: UnixStream, log: A
         registry.client_count()
     ));
 
+    // S3: idle-timeout на чтение — соединение без единого байта дольше CLIENT_IDLE_TIMEOUT
+    // отключается (таймаут на каждый read, т.е. сбрасывается при активности).
+    let _ = stream.set_read_timeout(Some(CLIENT_IDLE_TIMEOUT));
+
     let writer = std::thread::Builder::new()
         .name(format!("vsd-writer-{}", sink.id()))
         .spawn(move || writer_loop(writer_stream, rx));
@@ -486,6 +526,8 @@ fn client_session(registry: Arc<SessionRegistry>, mut stream: UnixStream, log: A
 }
 
 fn writer_loop(mut stream: UnixStream, rx: Receiver<Vec<u8>>) {
+    // S3 (docs/13 §2.3): write-timeout — запись в зависший сокет не блокирует поток вечно.
+    let _ = stream.set_write_timeout(Some(CLIENT_WRITE_TIMEOUT));
     while let Ok(frame) = rx.recv() {
         if stream.write_all(&frame).is_err() {
             break;
@@ -521,13 +563,24 @@ fn read_requests(
                         Ok(None) => break,
                         Err(error) => {
                             log.warn(&format!("client.protocol_error error={error}"));
-                            sink.send_frame(error_frame_for(0, "protocol", &error.to_string()));
+                            if let Ok(frame) = error_frame_for(0, "protocol", &error.to_string()) {
+                                sink.send_frame(frame);
+                            }
                             return;
                         }
                     }
                 }
             }
             Err(error) if error.kind() == ErrorKind::Interrupted => continue,
+            // S3: idle-timeout (WouldBlock/TimedOut) — клиент молчит, отключаем его по-тихому.
+            Err(error) if matches!(error.kind(), ErrorKind::WouldBlock | ErrorKind::TimedOut) => {
+                log.info(&format!(
+                    "client.idle_timeout id={} after {:?}",
+                    sink.id(),
+                    CLIENT_IDLE_TIMEOUT
+                ));
+                return;
+            }
             Err(error) => {
                 log.warn(&format!("client.read_failed error={error}"));
                 return;
@@ -601,7 +654,10 @@ fn reply(sink: &ClientSink, response: &Response, key: u32) {
             sink.send_frame(out);
         }
         Err(error) => {
-            sink.send_frame(error_frame_for(key, "protocol", &error.to_string()));
+            // S7: даже error-кадр может не закодироваться — тогда кадр пропускаем явно.
+            if let Ok(frame) = error_frame_for(key, "protocol", &error.to_string()) {
+                sink.send_frame(frame);
+            }
         }
     }
 }
@@ -614,22 +670,26 @@ fn reply_problem(sink: &ClientSink, problem: &Problem, key: u32) {
         ProblemCode::Io => "io",
         _ => "internal",
     };
-    sink.send_frame(error_frame_for(key, code, &problem.message));
+    if let Ok(frame) = error_frame_for(key, code, &problem.message) {
+        sink.send_frame(frame);
+    }
 }
 
 /// `Error`-кадр с ключом запроса: `wire::error_frame` всегда пишет control-ключ и не разбудил бы
 /// ожидающий `call` по ключу панели, поэтому кадр собирается здесь тем же кодировщиком.
-fn error_frame_for(key: u32, code: &str, message: &str) -> Vec<u8> {
+///
+/// S7: ошибка сериализации payload возвращается вызывающему, а не уходит пустым кадром.
+fn error_frame_for(key: u32, code: &str, message: &str) -> Result<Vec<u8>, IpcError> {
     let mut out = Vec::new();
     encode(
         &Frame {
             op: Op::Error,
             key,
-            payload: Cow::Owned(wire::error_payload(code, message)),
+            payload: Cow::Owned(wire::error_payload(code, message)?),
         },
         &mut out,
     );
-    out
+    Ok(out)
 }
 
 fn pong_frame(key: u32) -> Vec<u8> {
@@ -673,7 +733,7 @@ mod tests {
             .set_read_timeout(Some(CALL))
             .expect("таймаут чтения ставится");
         stream
-            .write_all(&wire::hello_request(token))
+            .write_all(&wire::hello_request(token).unwrap())
             .expect("hello уходит");
         stream.flush().expect("hello дописан");
         let frame = read_frame(&mut stream);
