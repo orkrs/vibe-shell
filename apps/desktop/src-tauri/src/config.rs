@@ -242,6 +242,32 @@ pub enum ConfigError {
     },
 }
 
+/// Путь к демону по умолчанию: сначала сосед нашего собственного бинаря
+/// (`target/debug/vsd` рядом с `target/debug/vibe-shell`), затем PATH.
+fn default_daemon_bin() -> Option<PathBuf> {
+    const NAME: &str = "vsd";
+    if let Ok(exe) = std::env::current_exe() {
+        if let Some(dir) = exe.parent() {
+            let sibling = dir.join(NAME);
+            if sibling.is_file() {
+                return Some(sibling);
+            }
+            let exe_variant = dir.join(format!("{NAME}.exe"));
+            if exe_variant.is_file() {
+                return Some(exe_variant);
+            }
+        }
+    }
+    let path = std::env::var_os("PATH")?;
+    for dir in std::env::split_paths(&path) {
+        let candidate = dir.join(NAME);
+        if candidate.is_file() {
+            return Some(candidate);
+        }
+    }
+    None
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -394,30 +420,4 @@ mod tests {
             );
         }
     }
-}
-
-/// Путь к демону по умолчанию: сначала сосед нашего собственного бинаря
-/// (`target/debug/vsd` рядом с `target/debug/vibe-shell`), затем PATH.
-fn default_daemon_bin() -> Option<PathBuf> {
-    const NAME: &str = "vsd";
-    if let Ok(exe) = std::env::current_exe() {
-        if let Some(dir) = exe.parent() {
-            let sibling = dir.join(NAME);
-            if sibling.is_file() {
-                return Some(sibling);
-            }
-            let exe_variant = dir.join(format!("{NAME}.exe"));
-            if exe_variant.is_file() {
-                return Some(exe_variant);
-            }
-        }
-    }
-    let path = std::env::var_os("PATH")?;
-    for dir in std::env::split_paths(&path) {
-        let candidate = dir.join(NAME);
-        if candidate.is_file() {
-            return Some(candidate);
-        }
-    }
-    None
 }

@@ -10,5 +10,7 @@ export { ResizeScheduler } from './resize';
 export type { CancelScheduler, Scheduler, TerminalSize } from './resize';
 export { TerminalView, afterLayout } from './view';
 export type { HostObserver, TerminalFit, TerminalLike, TerminalViewOptions } from './view';
+export { restoreSnapshot } from './restore';
+export type { RestoreResult } from './restore';
 export { createXterm } from './xterm';
 export type { XtermHandle, XtermOptions } from './xterm';

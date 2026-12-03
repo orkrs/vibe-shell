@@ -205,7 +205,9 @@ export function decodeStreamMessage(
 
 // ---- транспорт Tauri -----------------------------------------------------
 
-const EVENT_NAMES = ['vs://board', 'vs://status', 'vs://health', 'vs://exit', 'vs://subagents'] as const;
+// S7/D4 (docs/13 §1.3, §2.1): бэкенд шлёт 6 событий — `vs://problem` раньше молча
+// выбрасывался фронтом. Теперь слушаем все.
+const EVENT_NAMES = ['vs://board', 'vs://status', 'vs://health', 'vs://exit', 'vs://subagents', 'vs://problem'] as const;
 
 function isTauriRuntime(): boolean {
   return typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
@@ -316,6 +318,12 @@ function dispatchEvent(name: string, payload: unknown, handler: (event: VsEvent)
       const record = payload as { session_id?: unknown; items?: unknown } | null;
       if (record && typeof record.session_id === 'string' && Array.isArray(record.items)) {
         handler({ type: 'subagents', session_id: record.session_id, items: record.items as Subagent[] });
+      }
+      return;
+    }
+    case 'vs://problem': {
+      if (payload !== null && typeof payload === 'object') {
+        handler({ type: 'problem', problem: asProblem(payload) });
       }
       return;
     }

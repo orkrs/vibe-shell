@@ -23,6 +23,7 @@ import {
   TerminalView,
   afterLayout,
   createXterm,
+  restoreSnapshot,
   type TerminalFit,
   type TerminalLike,
 } from '../terminal';
@@ -326,6 +327,20 @@ export async function startApp(root: HTMLElement, ipc: VsIpc, options: AppOption
       panes.set(session.id, pane);
       tab.addEventListener('click', () => activate(pane));
       activate(pane);
+      // T32 (F1, docs/13 §2.2): восстанавливаем экран из снапшота демона —
+      // рестарт окна больше не обнуляет живую панель. Пишем после mount,
+      // чтобы живой поток уже шёл и ничего не потерялось.
+      try {
+        const snapshot = await ipc.paneSnapshot(opened.pane);
+        const restored = restoreSnapshot(xterm.terminal, snapshot);
+        host.dataset['restored'] = restored.truncated ? 'truncated' : restored.restored ? 'full' : 'empty';
+        if (restored.truncated) {
+          host.title = 'экран восстановлен не полностью (снапшот обрезан бюджетом демона)';
+        }
+      } catch {
+        // снапшот недоступен (панель умерла между open и snapshot) — поток и так идёт
+        host.dataset['restored'] = 'live-only';
+      }
       // Fit после layout: бокс панели мог быть нулевым в момент монтирования.
       view.refitAfterLayout();
       return pane;

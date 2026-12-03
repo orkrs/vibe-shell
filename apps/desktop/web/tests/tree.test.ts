@@ -191,6 +191,32 @@ describe('рендер дерева', () => {
     expect(proj2!.querySelector('.badge--running')).toBeNull();
   });
 
+  it('D13: фокус на строке не падает после 10 board-апдейтов (keyed reconciliation)', () => {
+    const { tree } = mount(fixture);
+    tree.expand('/home/u/proj1');
+    const root = buildTreeModel(fixture)[0]!.sessions[0]!;
+    const row = tree.rowFor(root.id)!;
+    row.focus();
+    expect(document.activeElement).toBe(row);
+    for (let index = 0; index < 10; index += 1) {
+      const next: WorkspaceSnapshot = structuredClone(fixture);
+      next.generated_at_ms = index;
+      tree.update(next);
+    }
+    const rowAfter = tree.rowFor(root.id)!;
+    expect(rowAfter).toBe(row); // тот же DOM-узел, не пересозданный
+    expect(document.activeElement).toBe(rowAfter); // фокус на месте
+  });
+
+  it('D12: статус-dot доступен скринридеру (role=img + aria-label, не aria-hidden)', () => {
+    const { tree } = mount(fixture);
+    tree.expand('/home/u/proj1');
+    const dot = tree.rowFor(buildTreeModel(fixture)[0]!.sessions[0]!.id)!.querySelector('.dot')!;
+    expect(dot.getAttribute('aria-hidden')).toBeNull();
+    expect(dot.getAttribute('role')).toBe('img');
+    expect(dot.getAttribute('aria-label')).toContain('·');
+  });
+
   it('golden-снимок тоже даёт ровно одну корневую строку (ребёнок скрыт)', () => {
     const { tree } = mount(golden);
     tree.expandAll();

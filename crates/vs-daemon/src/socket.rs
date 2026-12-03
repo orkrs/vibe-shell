@@ -160,6 +160,12 @@ impl BoundDaemon {
             .map_err(|error| DaemonError::PidRecord(error.to_string()))?;
 
         let registry = SessionRegistry::new(RegistryConfig::from(&cfg), Arc::clone(&log));
+        // S4/T52 (docs/13 §2.3): после падения демона (kill -9) панели восстанавливаются
+        // из `<socket>.panes.json` — те же PaneId, `vibe --resume` поднимает транскрипт.
+        let recovered = registry.recover();
+        if recovered > 0 {
+            log.info(&format!("daemon.recovered panes={recovered}"));
+        }
         log.info(&format!(
             "daemon.bind pid={} protocol={} socket={} token={} snapshot_budget={} idle_exit_secs={}",
             pid_record.pid,
@@ -248,6 +254,9 @@ impl BoundDaemon {
             }
         }
         let closed = self.registry.close_all();
+        // S4: штатное выключение — файл восстановления становится пустым,
+        // панели гасятся осознанно и не перезапускаются при следующем старте.
+        self.registry.persist();
         self.log
             .info(&format!("daemon.shutdown panes_closed={closed}"));
         Ok(())

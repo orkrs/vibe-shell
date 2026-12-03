@@ -46,6 +46,7 @@
 pub mod log;
 pub mod panes;
 pub mod pump;
+pub mod recovery;
 pub mod session_registry;
 pub mod snapshot;
 pub mod socket;

@@ -43,6 +43,9 @@ pub struct RegistryConfig {
     pub systemd_scope: bool,
     /// Через сколько секунд без клиентов и живых панелей демон выходит (`0` — никогда).
     pub idle_exit_secs: u64,
+    /// Куда писать состояние панелей для crash-recovery (T52/S4, docs/13 §2.3);
+    /// `None` — без персистентности (юнит-тесты реестра).
+    pub panes_state_path: Option<std::path::PathBuf>,
 }
 
 impl Default for RegistryConfig {
@@ -51,6 +54,7 @@ impl Default for RegistryConfig {
             snapshot_budget_bytes: crate::SNAPSHOT_BUDGET,
             systemd_scope: false,
             idle_exit_secs: 1800,
+            panes_state_path: None,
         }
     }
 }
@@ -61,6 +65,7 @@ impl From<&DaemonConfig> for RegistryConfig {
             snapshot_budget_bytes: cfg.snapshot_budget_bytes,
             systemd_scope: cfg.systemd_scope,
             idle_exit_secs: cfg.idle_exit_secs,
+            panes_state_path: Some(crate::recovery::panes_path(&cfg.socket_path)),
         }
     }
 }
@@ -261,6 +266,17 @@ impl SessionRegistry {
             tab: TabId(self.alloc_tab()?),
             leaf: 0,
         };
+        self.spawn_pane(pane, session_id, spec)?;
+        Ok(pane)
+    }
+
+    /// Запустить панель с выданным `pane` (create_pane выделяет id сам; recovery — нет, T52).
+    fn spawn_pane(
+        self: &Arc<Self>,
+        pane: PaneId,
+        session_id: &SessionId,
+        spec: &PtySpec,
+    ) -> Result<(), Problem> {
         let weak: Weak<Self> = Arc::downgrade(self);
         let session = session_id.clone();
         let sink: PaneSink = Arc::new(move |signal| {
@@ -282,11 +298,82 @@ impl SessionRegistry {
             lock(&self.warnings).push(warning.clone());
         }
         lock(&self.panes).insert(pane, Arc::new(handle));
+        self.persist();
         self.log.info(&format!(
             "registry.create_pane pane={pane} session={session_id} panes={}",
             self.panes_count()
         ));
-        Ok(pane)
+        Ok(())
+    }
+
+    /// S4 (docs/13 §2.3): записать живые панели в `panes_state_path` (атомарно).
+    /// Вызывается при create/close/exit; ошибка — только warn, демон не падает.
+    pub(crate) fn persist(&self) {
+        let Some(path) = self.cfg.panes_state_path.clone() else {
+            return;
+        };
+        let records: Vec<crate::recovery::PaneRecord> = lock(&self.panes)
+            .values()
+            .filter(|pane| pane.is_alive())
+            .map(|pane| crate::recovery::PaneRecord {
+                pane: pane.id(),
+                session_id: pane.session_id().clone(),
+                spec: pane.spec().clone(),
+            })
+            .collect();
+        if let Err(error) = crate::recovery::save(&path, &records) {
+            self.log.warn(&format!(
+                "recovery.persist_failed path={} error={error}",
+                path.display()
+            ));
+        }
+    }
+
+    /// S4/T52: восстановить панели из `panes_state_path` после падения демона.
+    /// Панели перезапускаются с теми же `PaneId` (клиентская привязка не ломается),
+    /// `next_tab` поднимается выше восстановленных, чтобы новые панели не пересекались.
+    /// Возвращает число восстановленных панелей.
+    pub fn recover(self: &Arc<Self>) -> usize {
+        let Some(path) = self.cfg.panes_state_path.clone() else {
+            return 0;
+        };
+        let records = match crate::recovery::load(&path) {
+            Ok(records) => records,
+            Err(error) => {
+                self.log.warn(&format!(
+                    "recovery.load_failed path={} error={error}",
+                    path.display()
+                ));
+                return 0;
+            }
+        };
+        let mut max_tab = 0u32;
+        let mut recovered = 0usize;
+        for record in &records {
+            max_tab = max_tab.max(record.pane.tab.0);
+            match self.spawn_pane(record.pane, &record.session_id, &record.spec) {
+                Ok(()) => {
+                    recovered += 1;
+                    self.log.info(&format!(
+                        "recovery.respawn pane={} session={}",
+                        record.pane, record.session_id
+                    ));
+                }
+                Err(problem) => {
+                    self.log.warn(&format!(
+                        "recovery.respawn_failed pane={} error={problem}",
+                        record.pane
+                    ));
+                }
+            }
+        }
+        if max_tab > 0 {
+            self.next_tab.fetch_max(max_tab + 1, Ordering::SeqCst);
+        }
+        if recovered > 0 {
+            self.log.info(&format!("recovery.done panes={recovered}"));
+        }
+        recovered
     }
 
     /// Записать байты в PTY панели.
@@ -316,6 +403,7 @@ impl SessionRegistry {
             code: None,
             signal: None,
         });
+        self.persist();
         self.log.info(&format!(
             "registry.close_pane pane={pane} code={:?} signal={:?} panes={}",
             exit.code,
@@ -410,6 +498,11 @@ impl SessionRegistry {
 
     /// Fanout сигнала панели всем клиентам.
     fn route(&self, pane: PaneId, session_id: &SessionId, signal: PaneSignal) {
+        // S4: панель умерла — сразу убираем её из файла восстановления,
+        // даже если клиентов сейчас нет (crash-recovery не должен перезапускать мёртвую).
+        if matches!(signal, PaneSignal::Exit(_)) {
+            self.persist();
+        }
         let clients = self.client_list();
         if clients.is_empty() {
             return;
@@ -722,5 +815,77 @@ mod tab_limit {
         let keys: HashSet<u32> = edge.iter().map(|&p| key_for_pane(p)).collect();
         assert_eq!(keys.len(), edge.len());
         assert!(keys.iter().all(|&k| k != vs_ipc::wire::CONTROL_KEY));
+    }
+}
+
+#[cfg(test)]
+mod crash_recovery {
+    //! S4/T52 (docs/13 §2.3): после падения демона панели восстанавливаются
+    //! из panes.json с теми же PaneId и новым pid процесса.
+
+    use super::*;
+    use crate::testkit::{bash_spec, config_in, TempDir};
+
+    #[test]
+    fn crash_recovery_respawns_panels_with_same_ids() {
+        let dir = TempDir::new("recovery");
+        let cfg = config_in(&dir);
+        let state_path = crate::recovery::panes_path(&cfg.socket_path);
+
+        let (pane, first_pid) = {
+            // «Демон A»: панель создана, файл состояния записан, затем «авария» —
+            // drop без штатного serve/shutdown (panes.json при этом остаётся).
+            let bound = crate::BoundDaemon::bind(cfg.clone()).expect("первый демон поднимается");
+            let registry = Arc::clone(bound.registry());
+            let pane = registry
+                .create_pane(&"recover-me".to_string(), &bash_spec(24, 80))
+                .expect("панель создаётся");
+            let first_pid = bound.registry().list()[0].pid;
+            assert!(state_path.exists(), "panes.json записан при create_pane");
+            (pane, first_pid)
+            // bound дропается здесь — имитация kill -9 (файл состояния не чищается)
+        };
+
+        // Демон B на том же сокете: recovery подхватывает запись.
+        let bound = crate::BoundDaemon::bind(cfg.clone()).expect("второй демон поднимается");
+        let panes = bound.registry().list();
+        assert_eq!(panes.len(), 1, "панель восстановлена");
+        assert_eq!(
+            panes[0].pane, pane,
+            "PaneId сохранён — привязка клиента не ломается"
+        );
+        assert_eq!(panes[0].session_id, "recover-me");
+        assert!(panes[0].alive, "процесс перезапущен и жив");
+        assert_ne!(panes[0].pid, first_pid, "это новый процесс, не старый pid");
+        drop(bound);
+    }
+
+    #[test]
+    fn clean_shutdown_leaves_empty_recovery_file() {
+        let dir = TempDir::new("recovery-clean");
+        let cfg = config_in(&dir);
+        let state_path = crate::recovery::panes_path(&cfg.socket_path);
+        let mut daemon = crate::testkit::TestDaemon::start(cfg);
+        let mut client = daemon.client();
+        let pane = match client
+            .call(
+                vs_ipc::Request::CreatePane {
+                    session_id: "clean-exit".to_string(),
+                    spec: bash_spec(24, 80),
+                },
+                std::time::Duration::from_secs(5),
+            )
+            .unwrap()
+        {
+            vs_ipc::Response::PaneCreated { pane } => pane,
+            other => panic!("ожидали PaneCreated, получили {other:?}"),
+        };
+        assert!(!crate::recovery::load(&state_path).unwrap().is_empty());
+        daemon.shutdown(); // штатное завершение: serve() → close_all + persist()
+        assert!(
+            crate::recovery::load(&state_path).unwrap().is_empty(),
+            "после штатного выключения файл пуст — recovery не сработает"
+        );
+        let _ = pane;
     }
 }

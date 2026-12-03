@@ -79,6 +79,8 @@ struct PaneShared {
 pub struct Pane {
     pane: PaneId,
     session_id: SessionId,
+    /// Спек процесса — нужен для crash-recovery (respawn с тем же argv, T52/S4).
+    spec: PtySpec,
     pid: u32,
     shared: Arc<PaneShared>,
     sink: PaneSink,
@@ -174,6 +176,7 @@ impl Pane {
             Self {
                 pane,
                 session_id,
+                spec: spec.clone(),
                 pid,
                 shared,
                 sink,
@@ -214,6 +217,18 @@ impl Pane {
             cols: size.cols,
             alive: self.is_alive(),
         }
+    }
+
+    /// Идентификатор панели (для recovery-записей, T52).
+    #[must_use]
+    pub fn id(&self) -> PaneId {
+        self.pane
+    }
+
+    /// Спек процесса (для recovery-записей, T52).
+    #[must_use]
+    pub fn spec(&self) -> &PtySpec {
+        &self.spec
     }
 
     /// Записать байты клавиатуры/вставки в PTY. Возвращает число записанных байтов.

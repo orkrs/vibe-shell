@@ -278,6 +278,7 @@ export function renderTree(
   const expanded = new Set<string>(options.expanded ?? []);
   const sections = new Map<string, HTMLElement>();
   const rows = new Map<string, HTMLElement>();
+  const rowData = new Map<string, Session>();
   const renderedFor = new Map<string, TreeProjectNode>();
   let model: TreeProjectNode[] = [];
   let selected: string | null = null;
@@ -294,19 +295,39 @@ export function renderTree(
     }
   };
 
-  const buildRow = (session: Session): HTMLElement => {
+  // D13 (docs/13 §2.1): строка = shell (слушатели, фокус) + fill (дети). Shell
+  // переиспользуется между снимками, поэтому фокус не падает при board-апдейте.
+  const buildRowShell = (session: Session): HTMLElement => {
     const row = document.createElement('div');
     row.className = 'session';
     row.setAttribute('role', 'treeitem');
     row.dataset['sessionId'] = session.id;
     row.tabIndex = -1;
+    row.addEventListener('click', () => {
+      const current = rowData.get(session.id) ?? session;
+      selected = current.id;
+      markSelection();
+      handlers.onOpenSession(current);
+    });
+    row.addEventListener('keydown', (event: KeyboardEvent) => {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        row.click();
+      }
+    });
+    return row;
+  };
 
+  const fillRow = (row: HTMLElement, session: Session): void => {
     const tone = sessionTone(session);
     const dot = document.createElement('span');
     dot.className = `dot dot--${tone}`;
     const heuristic = isHeuristic(session.status) ? ', эвристика' : '';
-    dot.title = `${statusLabel(session.status.status)} · ${sourceLabel(session.status.source)}${heuristic}`;
-    dot.setAttribute('aria-hidden', 'true');
+    const label = `${statusLabel(session.status.status)} · ${sourceLabel(session.status.source)}${heuristic}`;
+    dot.title = label;
+    // D12 (docs/13 §2.1): статус доступен скринридеру, не только цветом/мышью.
+    dot.setAttribute('role', 'img');
+    dot.setAttribute('aria-label', label);
 
     const body = document.createElement('div');
     body.className = 'session__body';
@@ -332,25 +353,22 @@ export function renderTree(
     top.appendChild(meta);
 
     body.appendChild(top);
-    row.append(dot, body);
-    if (handlers.isOpen?.(session.id) === true) row.classList.add('session--open');
+    row.replaceChildren(dot, body);
+    row.classList.toggle('session--open', handlers.isOpen?.(session.id) === true);
+  };
 
-    row.addEventListener('click', () => {
-      selected = session.id;
-      markSelection();
-      handlers.onOpenSession(session);
-    });
-    row.addEventListener('keydown', (event: KeyboardEvent) => {
-      if (event.key === 'Enter' || event.key === ' ') {
-        event.preventDefault();
-        row.click();
-      }
-    });
+  const buildRow = (session: Session): HTMLElement => {
+    const row = buildRowShell(session);
+    fillRow(row, session);
+    rowData.set(session.id, session);
     return row;
   };
 
   const forgetRows = (node: TreeProjectNode): void => {
-    for (const session of node.sessions) rows.delete(session.id);
+    for (const session of node.sessions) {
+      rows.delete(session.id);
+      rowData.delete(session.id);
+    }
   };
 
   const matches = (session: Session): boolean => {
@@ -361,9 +379,19 @@ export function renderTree(
 
   const renderSessions = (node: TreeProjectNode, list: HTMLElement): void => {
     if (renderedFor.get(node.project.id) === node && list.childElementCount > 0) return;
-    const fragment = document.createDocumentFragment();
-    forgetRows(node);
     const visible = node.sessions.filter(matches);
+    // D13: строки, выпавшие из модели, убираем; остальные переиспользуем (fillRow),
+    // поэтому сфокусированная строка не покидает DOM и не теряет фокус.
+    const previous = renderedFor.get(node.project.id);
+    if (previous !== undefined) {
+      for (const session of previous.sessions) {
+        if (!node.sessions.some((candidate) => candidate.id === session.id)) {
+          rows.get(session.id)?.remove();
+          rows.delete(session.id);
+          rowData.delete(session.id);
+        }
+      }
+    }
     const grouped = visible.length >= GROUP_THRESHOLD;
     // Группы по времени имеют смысл только в отсортированном по свежести списке.
     const ordered = grouped ? [...visible].sort((a, b) => b.updated_at_ms - a.updated_at_ms) : visible;
@@ -374,20 +402,39 @@ export function renderTree(
         counts.set(label, (counts.get(label) ?? 0) + 1);
       }
     }
+    const desired: Node[] = [];
     let lastGroup: string | null = null;
     for (const session of ordered) {
       if (grouped) {
         const label = freshnessGroup(session.updated_at_ms);
         if (label !== lastGroup) {
-          fragment.appendChild(groupHead(label, counts.get(label) ?? 0));
+          desired.push(groupHead(label, counts.get(label) ?? 0));
           lastGroup = label;
         }
       }
-      const row = buildRow(session);
-      rows.set(session.id, row);
-      fragment.appendChild(row);
+      let row = rows.get(session.id) ?? null;
+      if (row === null || row.parentElement !== list) {
+        row = buildRow(session);
+        rows.set(session.id, row);
+      } else {
+        fillRow(row, session);
+        rowData.set(session.id, session);
+      }
+      desired.push(row);
     }
-    list.replaceChildren(fragment);
+    // Reconcile: удаляем то, чего нет в desired; остальное двигаем insertBefore,
+    // не вынимая из DOM — так фокус не слетает (синхронный move фокус сохраняет).
+    const desiredSet = new Set(desired);
+    for (const child of [...list.childNodes]) {
+      if (!desiredSet.has(child)) child.remove();
+    }
+    let ref: ChildNode | null = null;
+    for (let index = desired.length - 1; index >= 0; index -= 1) {
+      const node = desired[index] as ChildNode;
+      const before: ChildNode | null = ref === null ? list.lastChild : ref.previousSibling;
+      if (before !== node) list.insertBefore(node, ref);
+      ref = node;
+    }
     renderedFor.set(node.project.id, node);
     markSelection();
   };
@@ -418,17 +465,39 @@ export function renderTree(
     if (notify) handlers.onToggleProject?.(projectId, value);
   };
 
-  const buildSection = (node: TreeProjectNode): HTMLElement => {
+  // D13: секция = shell (слушатели на head) + fill (содержимое head). Shell живёт
+  // между снимками, поэтому фокус на папке не падает при каждом board-событии.
+  const buildSectionShell = (projectId: string): HTMLElement => {
     const section = document.createElement('section');
     section.className = 'tree__project';
-    section.dataset['projectId'] = node.project.id;
+    section.dataset['projectId'] = projectId;
 
     const head = document.createElement('button');
     head.type = 'button';
     head.className = 'tree__project-head';
     head.setAttribute('role', 'treeitem');
     head.setAttribute('aria-expanded', 'false');
-    head.append(span('tree__caret', '▸'), span('tree__name', node.project.name));
+    head.addEventListener('click', () => {
+      setExpanded(projectId, !expanded.has(projectId), true);
+    });
+    head.addEventListener('keydown', (event: KeyboardEvent) => {
+      if (event.key === 'ArrowRight') setExpanded(projectId, true, true);
+      if (event.key === 'ArrowLeft') setExpanded(projectId, false, true);
+    });
+
+    const list = document.createElement('div');
+    list.className = 'tree__sessions';
+    list.setAttribute('role', 'group');
+    list.hidden = true;
+
+    section.append(head, list);
+    return section;
+  };
+
+  const fillHead = (section: HTMLElement, node: TreeProjectNode): void => {
+    const head = section.querySelector<HTMLButtonElement>('.tree__project-head');
+    if (head === null) return;
+    head.replaceChildren(span('tree__caret', '▸'), span('tree__name', node.project.name));
     if (node.project.pinned) head.appendChild(span('tree__pin', '●'));
 
     const badges = document.createElement('span');
@@ -453,36 +522,50 @@ export function renderTree(
     badges.appendChild(total);
     head.appendChild(badges);
     head.title = node.project.path;
+  };
 
-    const list = document.createElement('div');
-    list.className = 'tree__sessions';
-    list.setAttribute('role', 'group');
-    list.hidden = true;
-
-    head.addEventListener('click', () => {
-      setExpanded(node.project.id, !expanded.has(node.project.id), true);
-    });
-    head.addEventListener('keydown', (event: KeyboardEvent) => {
-      if (event.key === 'ArrowRight') setExpanded(node.project.id, true, true);
-      if (event.key === 'ArrowLeft') setExpanded(node.project.id, false, true);
-    });
-
-    section.append(head, list);
+  const buildSection = (node: TreeProjectNode): HTMLElement => {
+    const section = buildSectionShell(node.project.id);
+    fillHead(section, node);
     return section;
   };
 
   const buildAll = (): void => {
     model = buildTreeModel(current);
-    sections.clear();
-    rows.clear();
-    renderedFor.clear();
-    const fragment = document.createDocumentFragment();
-    for (const node of model) {
-      const section = buildSection(node);
-      sections.set(node.project.id, section);
-      fragment.appendChild(section);
+    // D13: секции переиспользуются по project.id (keyed reconciliation), а не
+    // пересоздаются — иначе фокус улетал каждое board-событие (раз в секунду).
+    const alive = new Set(model.map((node) => node.project.id));
+    for (const [projectId, section] of [...sections]) {
+      if (!alive.has(projectId)) {
+        const rendered = renderedFor.get(projectId);
+        if (rendered !== undefined) forgetRows(rendered);
+        section.remove();
+        sections.delete(projectId);
+        renderedFor.delete(projectId);
+      }
     }
-    root.replaceChildren(fragment);
+    const desired: HTMLElement[] = [];
+    for (const node of model) {
+      let section = sections.get(node.project.id) ?? null;
+      if (section === null) {
+        section = buildSection(node);
+        sections.set(node.project.id, section);
+      } else {
+        fillHead(section, node);
+      }
+      desired.push(section);
+    }
+    const desiredSet = new Set(desired);
+    for (const child of [...root.childNodes]) {
+      if (!desiredSet.has(child as HTMLElement)) child.remove();
+    }
+    let ref: ChildNode | null = null;
+    for (let index = desired.length - 1; index >= 0; index -= 1) {
+      const section = desired[index] as ChildNode;
+      const before: ChildNode | null = ref === null ? root.lastChild : ref.previousSibling;
+      if (before !== section) root.insertBefore(section, ref);
+      ref = section;
+    }
     for (const projectId of [...expanded]) setExpanded(projectId, true, false);
     markSelection();
   };
@@ -532,6 +615,7 @@ export function renderTree(
     destroy: () => {
       destroyed = true;
       rows.clear();
+      rowData.clear();
       sections.clear();
       renderedFor.clear();
       root.remove();

@@ -213,7 +213,8 @@ fn cargo_manifest_declares_contract_dependencies_only() {
     for required in [
         "vs-core.workspace = true",
         "vs-model.workspace = true",
-        "tauri = ",
+        // Версия tauri централизована в корневом [workspace.dependencies] (docs/13 E3).
+        "tauri.workspace = true",
     ] {
         assert!(manifest.contains(required), "в Cargo.toml нет `{required}`");
     }

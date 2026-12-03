@@ -5,6 +5,27 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <!-- CSP APP-слоя (T23) ужесточает это; здесь — только dev-заготовка без внешних origin. -->
     <title>vibe-shell</title>
+    <script>
+      // D8 (docs/13 §2.1): тема — до первого кадра, без FOUC. Tauri на сборке
+      // инжектит nonce в inline-скрипты ассетов (asset CSP modification),
+      // в dev/mock CSP нет — скрипт выполнится везде. Если по какой-то причине
+      // нет — `theme.ts` применит тему чуть позже, как раньше.
+      (function () {
+        var theme = null;
+        try {
+          theme = window.localStorage.getItem('vs-theme');
+        } catch (error) {
+          theme = null;
+        }
+        if (theme !== 'dark' && theme !== 'light') {
+          theme =
+            window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches
+              ? 'light'
+              : 'dark';
+        }
+        document.documentElement.dataset['theme'] = theme;
+      })();
+    </script>
   </head>
   <body>
     <div id="app" class="app"></div>

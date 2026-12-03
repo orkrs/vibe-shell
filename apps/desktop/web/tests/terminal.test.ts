@@ -14,6 +14,7 @@ import type { ExitInfo, PaneChunk, TerminalPort } from '../src/ipc';
 import { ResizeScheduler } from '../src/terminal/resize';
 import { ACK_EVERY_BYTES, AckMeter, PaneStream } from '../src/terminal/stream';
 import { TerminalView, type TerminalLike } from '../src/terminal/view';
+import { restoreSnapshot } from '../src/terminal/restore';
 
 const PANE: PaneId = { tab: 3, leaf: 0 };
 const encoder = new TextEncoder();
@@ -421,5 +422,71 @@ describe('ResizeScheduler', () => {
     scheduler.dispose();
     scheduler.request({ rows: 10, cols: 10 });
     expect(fired).toEqual([]);
+  });
+});
+
+describe('T32/F1: восстановление экрана из снапшота (docs/13 §2.2)', () => {
+  it('restoreSnapshot пишет ANSI-байты снапшота в терминал ровно один раз', () => {
+    const terminal = new FakeTerminal();
+    const ansi = [...encoder.encode('banner\r\n$ vibe --resume abc\r\n')];
+    const result = restoreSnapshot(terminal, { ansi, rows: 24, cols: 80, truncated: false, reason: null });
+    expect(result.restored).toBe(true);
+    expect(result.bytes).toBe(ansi.length);
+    expect(terminal.text).toBe('banner\r\n$ vibe --resume abc\r\n');
+    // Повторный вызов не дублирует: снапшот пишется один раз, дальше — живой поток.
+    expect(restoreSnapshot(terminal, { ansi, rows: 24, cols: 80, truncated: false, reason: null }).bytes).toBe(ansi.length);
+    expect(terminal.writes).toHaveLength(2);
+  });
+
+  it('пустой снапшот не пишет ничего, truncated/reason прокидываются', () => {
+    const terminal = new FakeTerminal();
+    const result = restoreSnapshot(terminal, { ansi: [], rows: 24, cols: 80, truncated: true, reason: 'BudgetExceeded' });
+    expect(result.restored).toBe(false);
+    expect(result.truncated).toBe(true);
+    expect(result.reason).toBe('BudgetExceeded');
+    expect(terminal.writes).toHaveLength(0);
+  });
+});
+
+describe('F2: регрессия «терминал не отрисовывается» (docs/10, docs/13 §2.2)', () => {
+  it('refitAfterLayout повторяет fit после кадров layout, а не только в mount', async () => {
+    const callbacks: FrameRequestCallback[] = [];
+    const originalRaf = globalThis.requestAnimationFrame;
+    globalThis.requestAnimationFrame = ((cb: FrameRequestCallback): number => {
+      callbacks.push(cb);
+      return callbacks.length;
+    }) as typeof requestAnimationFrame;
+    try {
+      const terminal = new FakeTerminal();
+      const port = new FakePort();
+      const timers = manualTimers();
+      let fitCalls = 0;
+      const view = await TerminalView.mount({
+        pane: PANE,
+        host: document.createElement('div'),
+        port,
+        terminal,
+        fit: () => {
+          fitCalls += 1;
+          return { rows: 24, cols: 80 };
+        },
+        now: () => 0,
+        schedule: timers.schedule,
+        cancel: timers.cancel,
+        observe: () => () => {},
+      });
+      const afterMount = fitCalls;
+      expect(afterMount).toBeGreaterThan(0);
+      view.refitAfterLayout(2);
+      // fit не дёргается синхронно — ждёт кадры layout (иначе fit до layout = no-op)
+      expect(fitCalls).toBe(afterMount);
+      for (let frame = 0; frame < 3 && callbacks.length > 0; frame += 1) {
+        callbacks.shift()?.(frame * 16);
+      }
+      expect(fitCalls).toBe(afterMount + 1);
+      view.dispose();
+    } finally {
+      globalThis.requestAnimationFrame = originalRaf;
+    }
   });
 });
