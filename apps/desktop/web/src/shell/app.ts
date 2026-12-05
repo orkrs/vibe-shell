@@ -12,8 +12,9 @@
  *    `TabKind::Terminal.is_implemented_v01()` (план §4.1(4)); «Вложения»,
  *    «История», «Пакеты» — не v0.1 и здесь не рисуются.
  *
- * Фильтры (T34) и статусбар (T35) не реализуются: в подписи только режим,
- * здоровье и последняя ошибка.
+ * Фильтры (T34) не реализуются: в подписи только режим, здоровье и последняя
+ * ошибка. Статусбар (T35, план §3) — реализован: сегменты активной сессии
+ * собирает чистая функция `statusbar.ts` (модель/контекст/токены/демон/лиз).
  *
  * Хоткеи (план §2, шаг 2 MVP): Ctrl+Tab/Ctrl+Shift+Tab — цикл по открытым
  * панелям, Ctrl+W — закрыть панель (сессия продолжает жить в демоне),
@@ -21,7 +22,7 @@
  * в дереве. Сопоставление клавиш — чистая функция `hotkeys.ts`.
  */
 
-import type { PaneId, Problem, Session, WorkspaceSnapshot } from '../contracts';
+import type { Health, PaneId, Problem, Session, WorkspaceSnapshot } from '../contracts';
 import type { VsIpc } from '../ipc';
 import { asProblem } from '../ipc';
 import {
@@ -45,6 +46,7 @@ import { hotkeyAction } from './hotkeys';
 import { renderTree, type TreeController } from './tree';
 import { initTheme, currentTheme, toggleTheme } from './theme';
 import { createSwitcher, cycleIndex, findSession, toSwitcherItems } from './switcher';
+import { buildStatusSegments, renderStatusbar } from './statusbar';
 
 /** Что даёт фабрика терминала: xterm + fit (+ размер бокса для диагностики). */
 export interface TerminalFactoryHandle {
@@ -220,12 +222,18 @@ export async function startApp(root: HTMLElement, ipc: VsIpc, options: AppOption
   placeholder.append(placeholderFlag, placeholderText, placeholderHint);
   workspace.appendChild(placeholder);
 
+  // Статусбар (план §3): сегменты активной сессии слева, проблема — рядом
+  // (как раньше), часы снимка и dev-диагностика — справа.
   const footer = el('footer', 'app__footer');
-  const healthText = el('span', 'app__health', 'health: —');
+  footer.setAttribute('aria-label', 'Статусбар');
+  const statusBar = el('span', 'statusbar');
+  statusBar.dataset['testid'] = 'statusbar';
   const problemText = el('span', 'app__problem', '');
+  const footerRight = el('span', 'app__footer-right');
   const clockText = el('span', 'app__generated', '');
   const diagText = el('span', 'app__diag', '');
-  footer.append(healthText, clockText, diagText, problemText);
+  footerRight.append(clockText, diagText);
+  footer.append(statusBar, problemText, footerRight);
 
   root.replaceChildren(sidebar, workspace, footer);
 
@@ -235,10 +243,33 @@ export async function startApp(root: HTMLElement, ipc: VsIpc, options: AppOption
   let unsubscribe: (() => void) | null = null;
   let disposed = false;
   let diagTimer: ReturnType<typeof setInterval> | null = null;
+  // Статусбар: свежее здоровье (vs://health приходит чаще снапшота) и флаг
+  // конфликта лиза по последней проблеме.
+  let lastHealth: Health | null = null;
+  let leaseConflict = false;
 
   const showProblem = (problem: Problem): void => {
     problemText.textContent = `${problem.code}: ${problem.message}`;
     problemText.title = problem.detail ?? problem.message;
+    // Конфликт лиза (LeaseConflict/RpcConflict из open_session, ADR-0005)
+    // подсвечивает сегмент лиза красным (план §3 «состояние лиза»).
+    if (problem.code === 'LeaseConflict' || problem.code === 'RpcConflict') {
+      leaseConflict = true;
+      refreshStatusbar();
+    }
+  };
+
+  /**
+   * Пересборка статусбара: сегменты активной сессии + свежее здоровье +
+   * состояние лиза. Вызывается на `vs://board`, `vs://health`, конфликте
+   * лиза, смене активной панели и закрытии последней (сегменты «—»).
+   */
+  const refreshStatusbar = (): void => {
+    const activeId = [...panes.values()].find((pane) => !pane.element.hidden)?.sessionId ?? null;
+    renderStatusbar(
+      statusBar,
+      buildStatusSegments({ snapshot: current, sessionId: activeId, health: lastHealth, leaseConflict }),
+    );
   };
 
   // ── шапка: тема, поиск, разделы ───────────────────────────
@@ -277,13 +308,9 @@ export async function startApp(root: HTMLElement, ipc: VsIpc, options: AppOption
     });
   });
 
-  const showHealth = (snapshot: WorkspaceSnapshot): void => {
-    const daemon = snapshot.health.daemon;
-    const rpc = snapshot.health.rpc;
-    const daemonText =
-      typeof daemon === 'string' ? daemon : 'Ready' in daemon ? `Ready pid ${daemon.Ready.pid}` : '—';
-    const rpcText = typeof rpc === 'string' ? rpc : 'Ready' in rpc ? `Ready ${rpc.Ready.server_version}` : 'Degraded';
-    healthText.textContent = `демон: ${daemonText} · rpc: ${rpcText}`;
+  // Демон/rpc уехали в сегменты статусбара (refreshStatusbar); здесь остаются
+  // только часы снимка — подпись «когда доска обновлялась последний раз».
+  const showClock = (snapshot: WorkspaceSnapshot): void => {
     clockText.textContent = `снимок: ${new Date(snapshot.generated_at_ms).toLocaleTimeString('ru-RU')}`;
   };
 
@@ -299,6 +326,8 @@ export async function startApp(root: HTMLElement, ipc: VsIpc, options: AppOption
     pane.view.refitAfterLayout(1);
     pane.view.focus();
     tree?.select(pane.sessionId);
+    // Сменилась активная панель — сегменты модель/контекст/токены теперь её.
+    refreshStatusbar();
     scheduleDiag();
   };
 
@@ -310,6 +339,8 @@ export async function startApp(root: HTMLElement, ipc: VsIpc, options: AppOption
       return existing;
     }
     const opened = await ipc.openSession({ Resume: { session_id: session.id } });
+    // Открытие удалось — прошлый конфликт лиза снят (сегмент снова «свободен»).
+    leaseConflict = false;
     if (disposed) {
       throw { code: 'Internal', message: 'каркас закрыт', retryable: false, detail: null } satisfies Problem;
     }
@@ -454,6 +485,8 @@ export async function startApp(root: HTMLElement, ipc: VsIpc, options: AppOption
       // Пустое состояние: вкладок нет, подсказка в плейсхолдере ведёт к Ctrl+K.
       placeholder.hidden = false;
       tree?.select(null);
+      // Активной панели больше нет — сегменты сессии показывают «—» (план §2).
+      refreshStatusbar();
       scheduleDiag();
       return;
     }
@@ -493,7 +526,9 @@ export async function startApp(root: HTMLElement, ipc: VsIpc, options: AppOption
 
   const apply = (snapshot: WorkspaceSnapshot): void => {
     current = snapshot;
-    showHealth(snapshot);
+    lastHealth = snapshot.health;
+    showClock(snapshot);
+    refreshStatusbar();
     if (tree === null) {
       tree = renderTree(
         treeHost,
@@ -522,9 +557,10 @@ export async function startApp(root: HTMLElement, ipc: VsIpc, options: AppOption
         apply(event.snapshot);
         return;
       case 'health':
-        healthText.textContent = `демон: ${
-          typeof event.health.daemon === 'string' ? event.health.daemon : 'ready'
-        } · rpc: ${typeof event.health.rpc === 'string' ? event.health.rpc : 'ready'}`;
+        // vs://health приходит чаще снапшота: демона обновляем сразу,
+        // остальные сегменты пересобираются из уже известного `current`.
+        lastHealth = event.health;
+        refreshStatusbar();
         return;
       case 'problem':
         showProblem(event.problem);

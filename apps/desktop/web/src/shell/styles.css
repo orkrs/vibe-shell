@@ -1069,3 +1069,66 @@ dialog.switcher {
   padding: var(--s4) var(--s4) var(--s5);
   color: var(--text-muted);
 }
+
+/* ═══════════════════════════════════════════════════════════
+   8. Сегменты статусбара (план MVP §3, T35)
+   ═══════════════════════════════════════════════════════════ */
+
+/* Левая группа футера: пять сегментов активной сессии (модель/контекст/
+   токены/демон/лиз). Переполнение режем сегментом целиком — подпись и
+   значение не разрываются посередине. */
+.statusbar {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.statusbar__seg {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+  padding-right: var(--s3);
+  margin-right: var(--s3);
+  /* hairline-разделитель — тот же приём, что у прежних сегментов футера */
+  box-shadow: var(--hl-right);
+  overflow: hidden;
+}
+
+.statusbar__label {
+  flex: 0 0 auto;
+  color: var(--text-muted);
+}
+
+.statusbar__value {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-family: var(--font-mono);
+}
+
+/* Тоны: статус различается формой + цветом + текстом значения
+   («свободен»/«конфликт», «готов»/«не запущен»), не только цветом. */
+.statusbar__seg--ok .statusbar__value {
+  color: var(--st-success-text);
+}
+.statusbar__seg--warn .statusbar__value {
+  color: var(--st-warning-text);
+}
+.statusbar__seg--danger .statusbar__value {
+  color: var(--st-danger-text);
+}
+.statusbar__seg--muted .statusbar__value {
+  color: var(--text-muted);
+}
+
+/* Правая группа футера: «снимок HH:MM:SS» + dev-диагностика. Отодвигается
+   авто-маргином, поэтому тянуть `.app__diag` (у него свой margin-left:auto,
+   внутри группы он безвреден) не нужно. */
+.app__footer-right {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+  margin-left: auto;
+}
