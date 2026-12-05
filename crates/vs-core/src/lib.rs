@@ -36,7 +36,7 @@ mod terminal;
 mod testkit;
 
 use std::collections::BTreeMap;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::thread::JoinHandle;
@@ -165,6 +165,30 @@ pub struct Capabilities {
     pub can_use_rpc: bool,
     /// Причина, по которой что-то недоступно (первая по важности).
     pub reason: Option<Problem>,
+    /// Существует ли каталог `vibe_home` (`~/.vibe`): без него нет ни сессий,
+    /// ни конфига — UI показывает баннер «Нет ~/.vibe» (шаг 6 плана MVP §6).
+    pub vibe_home_exists: bool,
+    /// Путь к найденному бинарю `vibe`; `None` — не найден по настроенному
+    /// пути (`VIBE_SHELL_VIBE_BIN` или `~/.local/bin/vibe`) — UI показывает
+    /// баннер «vibe не найден». Бинарь НЕ запускается: только существование
+    /// пути (запуск чужих процессов из capabilities запрещён §4.9).
+    pub vibe_bin: Option<String>,
+}
+
+impl Capabilities {
+    /// Факты окружения для пустых состояний (шаг 6 плана MVP §6): существует
+    /// ли `~/.vibe` и найден ли бинарь `vibe`. Чистая функция над путями из
+    /// конфига; используется и живым ядром, и APP-фолбэком, когда ядро не
+    /// поднялось (нет `~/.vibe` → `AppCore::start` падает `StoreUnavailable`).
+    #[must_use]
+    pub fn environment_facts(vibe_home: &Path, vibe_bin: &Path) -> (bool, Option<String>) {
+        let bin = if vibe_bin.is_file() {
+            Some(vibe_bin.to_string_lossy().into_owned())
+        } else {
+            None
+        };
+        (vibe_home.exists(), bin)
+    }
 }
 
 /// Событие ядра для UI. Данные терминала идут отдельно — каналом (`AppEvent::PaneData`).
@@ -731,12 +755,16 @@ impl AppCore {
                 detail: Some("rpc".to_string()),
             });
         }
+        let (vibe_home_exists, vibe_bin) =
+            Capabilities::environment_facts(&self.inner.cfg.vibe_home, &self.inner.cfg.vibe_bin);
         Capabilities {
             can_open_session: daemon_ready,
             can_split: daemon_ready,
             can_interrupt_subagent: rpc_ready,
             can_use_rpc: !matches!(self.inner.cfg.rpc, RpcMode::Disabled) && rpc_ready,
             reason,
+            vibe_home_exists,
+            vibe_bin,
         }
     }
 
@@ -970,7 +998,8 @@ fn session_has_children(core: &CoreState, session_id: &SessionId) -> bool {
 mod tests {
     use super::*;
     use crate::testkit::{
-        block_on, core_config, fixture_home, start_core, start_core_no_daemon, TempDir,
+        block_on, core_config, fixture_home, home_with_session, start_core, start_core_no_daemon,
+        TempDir,
     };
 
     #[test]
@@ -1094,6 +1123,38 @@ mod tests {
         assert!(!capabilities.can_interrupt_subagent);
         assert!(!capabilities.can_use_rpc);
         block_on(core.shutdown());
+    }
+
+    #[test]
+    fn capabilities_report_environment_facts() {
+        // Шаг 6 плана MVP §6: баннеры «Нет ~/.vibe» и «vibe не найден»
+        // строятся из фактов окружения в `capabilities`. Бинарь не
+        // запускается — проверяется только существование пути.
+        let tmp = TempDir::new("caps-env");
+        // Полноценный vibe home через хелпер (старту ядра нужны
+        // `logs/session/{unified,active}` и хотя бы одна сессия).
+        let home = home_with_session(tmp.path(), "caps-env", "/home/u/proj", 0, None);
+        let bin = tmp.path().join("vibe");
+        std::fs::write(&bin, b"#!/bin/sh\n").expect("создать бинарь");
+        let mut cfg = core_config(&home, &tmp.path().join("state.json"), 0);
+        cfg.vibe_bin = bin.clone();
+        let core = start_core_no_daemon(cfg);
+        let capabilities = core.capabilities();
+        assert!(capabilities.vibe_home_exists, "home существует");
+        assert_eq!(
+            capabilities.vibe_bin,
+            Some(bin.to_string_lossy().into_owned()),
+            "путь к существующему бинарю отдаётся как есть"
+        );
+        block_on(core.shutdown());
+
+        // Нет ни каталога, ни бинаря → UI показывает баннеры установки.
+        let (home_exists, vibe_bin) = Capabilities::environment_facts(
+            &tmp.path().join("missing-home"),
+            &tmp.path().join("missing-vibe"),
+        );
+        assert!(!home_exists);
+        assert_eq!(vibe_bin, None);
     }
 
     #[test]

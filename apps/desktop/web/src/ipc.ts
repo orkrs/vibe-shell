@@ -49,6 +49,18 @@ export interface Capabilities {
   can_interrupt_subagent: boolean;
   can_use_rpc: boolean;
   reason: Problem | null;
+  /**
+   * Существует ли каталог `~/.vibe` (шаг 6 плана MVP §6): без него нет ни
+   * сессий, ни конфига — UI показывает баннер «Нет ~/.vibe». Отдаётся даже
+   * когда ядро не поднялось (APP-фолбэк в `core_link.rs`).
+   */
+  vibe_home_exists: boolean;
+  /**
+   * Путь к найденному бинарю `vibe`; `null` — не найден по настроенному пути
+   * (`VIBE_SHELL_VIBE_BIN` или `~/.local/bin/vibe`) — UI показывает баннер
+   * «vibe не найден». Бинарь не запускается: только существование пути.
+   */
+  vibe_bin: string | null;
 }
 
 /** Причина неполного снапшота экрана (`vs_termstate::SnapshotGap`). */
@@ -111,6 +123,23 @@ export interface ProfilesListing {
   backups: PackBackup[];
 }
 
+// ---- DTO файлов рабочей области (шаг 5e MVP §5e; живёт в Rust `src/dto.rs`,
+// в контракт vs-model не входит — как ProfilesListing) ---------------------
+
+/**
+ * `goal.md`/`plan.md` из `<cwd сессии>/.vibe-shell/` (их пишет сам
+ * оркестратор по промпту профиля; оболочка только читает). Отсутствие
+ * файла — `null` + `0`, не ошибка.
+ */
+export interface WorkspaceFiles {
+  goal_md: string | null;
+  plan_md: string | null;
+  /** mtime `goal.md`, unix-мс; фронт ловит изменения цели по нему. */
+  goal_mtime_ms: number;
+  /** mtime `plan.md`, unix-мс. */
+  plan_mtime_ms: number;
+}
+
 /** Кусок вывода панели: `seq` — монотонный номер от демона, если APP его отдаёт. */
 export interface PaneChunk {
   seq: number | null;
@@ -164,6 +193,11 @@ export interface VsIpc extends TerminalPort {
   profilesInstall(pack: string): Promise<string>;
   /** Восстановление из бэкапа `<ts>`. */
   profilesUninstall(ts: string): Promise<void>;
+  /**
+   * `goal.md`/`plan.md` рабочей области активной сессии (§5e). Только
+   * чтение: файлы пишет сам оркестратор.
+   */
+  workspaceFiles(sessionId: SessionId): Promise<WorkspaceFiles>;
   /** Подписка на `vs://*`; возвращает функцию отписки. */
   subscribe(handler: (event: VsEvent) => void): Promise<() => void>;
 }
@@ -316,6 +350,7 @@ async function createTauriIpc(): Promise<VsIpc> {
     profilesPreview: (pack) => call<string>('profiles_preview', { pack }),
     profilesInstall: (pack) => call<string>('profiles_install', { pack }),
     profilesUninstall: (ts) => call<void>('profiles_uninstall', { ts }),
+    workspaceFiles: (sessionId) => call<WorkspaceFiles>('workspace_files', { sessionId }),
     terminalStream: async (pane, onChunk, onExit) => {
       const channel = new Channel<unknown>();
       let closed = false;

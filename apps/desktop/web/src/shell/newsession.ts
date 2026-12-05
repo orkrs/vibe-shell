@@ -4,7 +4,8 @@
  *
  * Как и `switcher.ts`, модуль разделён на две части:
  *  * чистые функции (`buildOpenModeNew`, `recentFolders`, `filterFolders`,
- *    `AGENT_PROFILES`) — без DOM, тестируются в tests/newsession.test.ts;
+ *    `profileOptions`, `packAgentNames`, `AGENT_PROFILES`) — без DOM,
+ *    тестируются в tests/newsession.test.ts;
  *  * `createNewSessionDialog` — DOM-контроллер нативного `<dialog>`
  *    (фокус-трап, Esc и возврат фокуса даёт сам браузер; никаких ручных
  *    `role=dialog`/`aria-modal` — гайд modern-web-guidance/dialog).
@@ -15,16 +16,52 @@
  */
 
 import type { OpenMode, Problem, WorkspaceSnapshot } from '../contracts';
+import type { ProfilesListing } from '../ipc';
 
 /**
- * Профили экономии из `packs/default/agents/` (MVP §4): orchestrator —
- * планирует и делегирует, scout — дешёвое чтение, coder — сильная модель
- * и правки кода.
- *
- * TODO(шаг 4 MVP): читать имена из `~/.vibe/agents` установленного набора;
- * пока захардкожены файлы репозитория — фронт в Tauri не умеет листить FS.
+ * Дефолтные профили экономии из `packs/default/agents/` (MVP §4):
+ * orchestrator — планирует и делегирует, scout — дешёвое чтение, coder —
+ * сильная модель и правки кода. Это FALLBACK: живой список приходит
+ * параметром в {@link createNewSessionDialog} (`app.ts` тянет его из
+ * `ipc.profilesPack()` — mock вернёт fake-пак, прод — `~/.vibe/agents`).
  */
 export const AGENT_PROFILES: readonly string[] = ['orchestrator', 'scout', 'coder'];
+
+/**
+ * Чистит список профилей для селекта диалога: тримит, выкидывает пустые и
+ * дубликаты. Пустой/мусорный список (и ошибка IPC в `app.ts` — тоже пустой)
+ * откатывается на дефолтные {@link AGENT_PROFILES}: диалог не блокируется.
+ */
+export function profileOptions(profiles?: readonly string[]): readonly string[] {
+  const seen = new Set<string>();
+  const clean: string[] = [];
+  for (const profile of profiles ?? []) {
+    const name = profile.trim();
+    if (name === '' || seen.has(name)) continue;
+    seen.add(name);
+    clean.push(name);
+  }
+  return clean.length > 0 ? clean : AGENT_PROFILES;
+}
+
+/**
+ * Имена агентов из паков (files/agents каждого пака, шаг 4 MVP §4): в
+ * порядке листинга, дубликаты между паками и пустые имена отброшены.
+ * Чистая: только перелопачивает `ProfilesListing` для селекта диалога.
+ */
+export function packAgentNames(listing: ProfilesListing): string[] {
+  const seen = new Set<string>();
+  const names: string[] = [];
+  for (const pack of listing.packs) {
+    for (const agent of pack.agents) {
+      const name = agent.name.trim();
+      if (name === '' || seen.has(name)) continue;
+      seen.add(name);
+      names.push(name);
+    }
+  }
+  return names;
+}
 
 /** Данные режима `New`: папка и профиль (`null` — «по умолчанию»). */
 export type NewSessionMode = Extract<OpenMode, { New: unknown }>;
@@ -88,8 +125,18 @@ export interface NewSessionController {
 /** Счётчик инстансов: id внутри диалога обязаны быть уникальны на документ. */
 let nextInstanceId = 0;
 
-/** Рисует диалог новой сессии; `element` добавляется в DOM в `app.ts`. */
-export function createNewSessionDialog(handlers: NewSessionHandlers): NewSessionController {
+/**
+ * Рисует диалог новой сессии; `element` добавляется в DOM в `app.ts`.
+ *
+ * @param handlers  — колбэк запуска;
+ * @param profiles  — живой список профилей (из `ipc.profilesPack()` в
+ *   `app.ts`); пустой/мусорный список — fallback на {@link AGENT_PROFILES}
+ *   через {@link profileOptions}, чтобы ошибка IPC не блокировала диалог.
+ */
+export function createNewSessionDialog(
+  handlers: NewSessionHandlers,
+  profiles?: readonly string[],
+): NewSessionController {
   const instanceId = (nextInstanceId += 1);
   const titleId = `newsession-title-${instanceId}`;
   const foldersId = `newsession-folders-${instanceId}`;
@@ -134,7 +181,7 @@ export function createNewSessionDialog(handlers: NewSessionHandlers): NewSession
   agentSelect.name = 'agent';
   agentSelect.setAttribute('aria-label', 'Профиль агента');
   agentSelect.append(option('', 'по умолчанию'));
-  for (const profile of AGENT_PROFILES) {
+  for (const profile of profileOptions(profiles)) {
     agentSelect.append(option(profile, profile));
   }
   agentLabel.append(agentLabelText, agentSelect);

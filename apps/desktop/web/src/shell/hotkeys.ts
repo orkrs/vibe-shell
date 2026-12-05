@@ -12,7 +12,9 @@
  *  * Mod+Shift+Tab — предыдущая вкладка;
  *  * Mod+T      — новая сессия (диалог: папка + профиль агента, §2);
  *  * Mod+W      — закрыть текущую панель (сессия живёт в демоне, §2);
- *  * Mod+K      — быстрый переключатель сессий.
+ *  * Mod+K      — быстрый переключатель сессий;
+ *  * Mod+\      — сплит активной панели и обратно (шаг 2 MVP §2, «один сплит»);
+ *  * Mod+P      — панель плана `plan.md` (шаг 5e MVP §5e).
  *
  * Alt-сочетания не перехватываются: Alt+Tab принадлежит ОС, а Alt-буквы
  * зарезервированы под меню/спецсимволы. `event.key` приходит в разном
@@ -26,7 +28,9 @@ export type HotkeyAction =
   | 'prev-tab'
   | 'close-tab'
   | 'switcher'
-  | 'new-session';
+  | 'new-session'
+  | 'split-toggle'
+  | 'plan-panel';
 
 /** Минимальная форма `KeyboardEvent`, которой достаточно для сопоставления. */
 export interface HotkeyEvent {
@@ -63,6 +67,10 @@ export function hotkeyAction(event: HotkeyEvent): HotkeyAction | null {
       return 'new-session';
     case 'tab':
       return 'next-tab';
+    case '\\':
+      return 'split-toggle';
+    case 'p':
+      return 'plan-panel';
     default:
       return null;
   }

@@ -30,6 +30,7 @@ import type {
   ProfilesListing,
   VsEvent,
   VsIpc,
+  WorkspaceFiles,
 } from '../ipc';
 import fixture from '../../tests/fixtures/snapshot-110.json';
 
@@ -52,6 +53,11 @@ export interface MockIpc extends VsIpc {
 export interface MockOptions {
   /** Свой снимок вместо фикстуры (тесты передают golden). */
   snapshot?: unknown;
+  /**
+   * Свои capabilities вместо «здорового» дефолта (шаг 6 MVP §6: тесты
+   * баннера передают `vibe_home_exists: false` / `vibe_bin: null`).
+   */
+  capabilities?: Capabilities;
 }
 
 function clone<T>(value: T): T {
@@ -90,6 +96,66 @@ function mockPack(): Pack {
 
 /** Бэкапы mock-установок (новые сверху отдаёт `profilesPack`). */
 const backups: PackBackup[] = [];
+
+// ── Рабочая область оркестратора (шаг 5e MVP §5e) ───────────────────────────
+//
+// Mock не имеет доступа к файловой системе (нет `<cwd>/.vibe-shell/`), поэтому
+// goal.md/plan.md выдаются из фикстуры: у трёх самых свежих корневых сессий
+// с непустым `cwd`. Так в `npm run dev:mock` видно и плашку цели, и панель
+// плана. Форма — та же, что отдаёт Rust `workspace_files`.
+
+/** Пустой ответ «файлов нет» — как Rust для сессии без .vibe-shell/. */
+const EMPTY_WORKSPACE: WorkspaceFiles = {
+  goal_md: null,
+  plan_md: null,
+  goal_mtime_ms: 0,
+  plan_mtime_ms: 0,
+};
+
+/** Фейковые файлы для сессии `n` (разные mtime — видно само изменение). */
+function mockWorkspaceFilesFor(generatedAtMs: number, n: number): WorkspaceFiles {
+  const goal = [
+    `Сделать шаг ${n} плана MVP: плашка цели и панель плана`,
+    'Критерий: тесты зелёные, плашка появляется при смене goal.md.',
+    'Бюджет: 300k токенов.',
+    '',
+  ].join('\n');
+  const plan = [
+    '# План (оркестратор)',
+    '',
+    '## Этап 1 — разведка',
+    '- [x] Изучить формат goal.md/plan.md',
+    '- [x] Rust-команда чтения',
+    '',
+    '## Этап 2 — фронт',
+    '- [ ] Плашка цели',
+    '- [ ] Панель плана',
+    `- [ ] Советчик подсказок (${n}/3)`,
+    '',
+  ].join('\n');
+  return {
+    goal_md: goal,
+    plan_md: plan,
+    goal_mtime_ms: generatedAtMs - 60_000 - n * 1_000,
+    plan_mtime_ms: generatedAtMs - 90_000 - n * 1_000,
+  };
+}
+
+/**
+ * Три самые свежие корневые сессии с непустым `cwd` получают фейковые
+ * goal.md/plan.md (в реальном приложении их пишет оркестратор).
+ */
+function mockWorkspaceFiles(snapshot: WorkspaceSnapshot): Map<SessionId, WorkspaceFiles> {
+  const roots = snapshot.sessions
+    .filter((session) => session.meta.cwd !== '' && session.identity.kind === 'Root')
+    .sort((a, b) => b.updated_at_ms - a.updated_at_ms)
+    .slice(0, 3);
+  const map = new Map<SessionId, WorkspaceFiles>();
+  roots.forEach((session, index) => {
+    map.set(session.id, mockWorkspaceFilesFor(snapshot.generated_at_ms, index + 1));
+  });
+  return map;
+}
 
 function bannerFor(
   pane: PaneId,
@@ -170,8 +236,12 @@ export function createMockIpc(options: MockOptions = {}): MockIpc {
     };
   }
   const snapshot = options.snapshot === undefined ? rebaseFixtureTimes(source) : source;
+  // Фейковые goal.md/plan.md (§5e): у трёх свежих сессий — чтобы плашка цели
+  // и панель плана были видны в dev:mock без реального PTY.
+  const workspaceBySession = mockWorkspaceFiles(snapshot);
 
-  const subscribers = new Map<string, MockSubscriber>();
+  // Список на ключ: сплит добавляет второй вид той же панели (см. `emit`).
+  const subscribers = new Map<string, MockSubscriber[]>();
   const sizes = new Map<string, { rows: number; cols: number }>();
   const paneSessions = new Map<string, SessionId>();
   // argv, с которым панель открывалась (для баннера; New/Continue несут свой).
@@ -182,11 +252,14 @@ export function createMockIpc(options: MockOptions = {}): MockIpc {
   // Счётчик New-панелей: у каждой свой `mock-new-<n>` (см. openSession).
   let nextNew = 0;
 
+  // Подписчиков на одну панель может быть несколько: сплит-вид подписывается
+  // на ту же панель-владелицу PTY (И1), как второй `terminal_stream` в Rust
+  // (там у каждого вызова свой broadcast-ресивер).
   const emit = (pane: PaneId, bytes: Uint8Array): void => {
-    const subscriber = subscribers.get(paneKey(pane));
-    if (!subscriber) return;
+    const list = subscribers.get(paneKey(pane));
+    if (list === undefined) return;
     counters.seq += 1;
-    subscriber.onChunk({ seq: counters.seq, bytes });
+    for (const subscriber of list) subscriber.onChunk({ seq: counters.seq, bytes });
   };
 
   const ipc: MockIpc = {
@@ -201,14 +274,20 @@ export function createMockIpc(options: MockOptions = {}): MockIpc {
 
     coreSnapshot: () => Promise.resolve(clone(snapshot)),
 
+    // Дефолт — «здоровое» окружение (баннер §6 скрыт); тесты подменяют
+    // через `MockOptions.capabilities`, чтобы не собирать объект целиком.
     capabilities: (): Promise<Capabilities> =>
-      Promise.resolve({
-        can_open_session: true,
-        can_split: true,
-        can_interrupt_subagent: false,
-        can_use_rpc: false,
-        reason: null,
-      }),
+      Promise.resolve(
+        options.capabilities ?? {
+          can_open_session: true,
+          can_split: true,
+          can_interrupt_subagent: false,
+          can_use_rpc: false,
+          reason: null,
+          vibe_home_exists: true,
+          vibe_bin: '/home/u/.local/bin/vibe',
+        },
+      ),
 
     openSession: (mode: OpenMode): Promise<OpenResult> => {
       // Каждая New — своя панель (реальный демон спавнит отдельный PTY);
@@ -340,15 +419,29 @@ export function createMockIpc(options: MockOptions = {}): MockIpc {
       return Promise.resolve();
     },
 
+    // ── Рабочая область (§5e): фикстура вместо `<cwd>/.vibe-shell/`. ──
+    workspaceFiles: (sessionId: SessionId): Promise<WorkspaceFiles> => {
+      const entry = workspaceBySession.get(sessionId);
+      return Promise.resolve(clone(entry ?? EMPTY_WORKSPACE));
+    },
+
     terminalStream: (pane, onChunk, onExit) => {
       const key = paneKey(pane);
-      subscribers.set(key, { onChunk, onExit });
+      const subscriber: MockSubscriber = { onChunk, onExit };
+      const list = subscribers.get(key) ?? [];
+      list.push(subscriber);
+      subscribers.set(key, list);
       const size = sizes.get(key) ?? { rows: 24, cols: 80 };
       const sessionId = paneSessions.get(key) ?? 'mock-session';
       const argv = paneArgv.get(paneKey(pane)) ?? `vibe --resume ${sessionId}`;
       queueMicrotask(() => emit(pane, bannerFor(pane, sessionId, argv, size.rows, size.cols)));
       return Promise.resolve(() => {
-        subscribers.delete(key);
+        // Уходит один вид (расхлоп сплита) — соседи по панели остаются в эфире.
+        const current = subscribers.get(key) ?? [];
+        subscribers.set(
+          key,
+          current.filter((item) => item !== subscriber),
+        );
       });
     },
 

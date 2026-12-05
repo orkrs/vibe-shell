@@ -118,6 +118,21 @@ pub struct ProfilesDto {
     pub backups: Vec<BackupDto>,
 }
 
+/// Ответ `workspace_files` (шаг 5e плана MVP §5e): `goal.md`/`plan.md` из
+/// `<cwd сессии>/.vibe-shell/` — их пишет сам оркестратор по промпту профиля;
+/// оболочка только читает. Отсутствие файла — не ошибка (`null`/`0`).
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct WorkspaceFilesDto {
+    /// Текст `goal.md`, если файл есть и читается.
+    pub goal_md: Option<String>,
+    /// Текст `plan.md`, если файл есть и читается.
+    pub plan_md: Option<String>,
+    /// mtime `goal.md`, unix-мс; `0` — файла нет (фронт ловит изменения по нему).
+    pub goal_mtime_ms: u64,
+    /// mtime `plan.md`, unix-мс; `0` — файла нет.
+    pub plan_mtime_ms: u64,
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -240,5 +255,28 @@ mod tests {
         );
         let back: ProfilesDto = serde_json::from_str(&json).expect("deserialize");
         assert_eq!(back, dto);
+    }
+
+    #[test]
+    fn workspace_files_dto_json_shape_is_stable() {
+        // Форма обязана совпадать с `WorkspaceFiles` из `apps/desktop/web/src/ipc.ts`
+        // (§5e): ключи snake_case, отсутствующий файл — `null` + `0`.
+        let dto = WorkspaceFilesDto {
+            goal_md: Some("Сделать MVP\nбюджет 300k".to_string()),
+            plan_md: None,
+            goal_mtime_ms: 1_796_472_000_123,
+            plan_mtime_ms: 0,
+        };
+        let json = serde_json::to_string(&dto).expect("serialize");
+        assert!(json.contains(r#""goal_mtime_ms":1796472000123"#), "{json}");
+        assert!(json.contains(r#""plan_md":null"#), "{json}");
+        assert!(json.contains(r#""plan_mtime_ms":0"#), "{json}");
+        let back: WorkspaceFilesDto = serde_json::from_str(&json).expect("deserialize");
+        assert_eq!(back, dto);
+        // Пустой ответ (нет каталога .vibe-shell) — валиден: null/0, не ошибка.
+        assert_eq!(
+            serde_json::to_string(&WorkspaceFilesDto::default()).expect("serialize"),
+            r#"{"goal_md":null,"plan_md":null,"goal_mtime_ms":0,"plan_mtime_ms":0}"#
+        );
     }
 }

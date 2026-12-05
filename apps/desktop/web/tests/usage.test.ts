@@ -7,6 +7,9 @@
  *    сессиям с токенами (null не ломает — docs/08 §1), доля кэша,
  *    сортировка (день убыв., внутри дня total убыв., null-токены в конце),
  *    формат чисел (свой helper — формат зафиксирован тестом);
+ *  * свёртка корень+дети (docs/14 «Разведка замера» п.2): дети по
+ *    `identity.parent_session_id` НЕ отдельные строки, `total` строки —
+ *    корень + Σ детей, суммы по дням/периоду — только по корням;
  *  * DOM-контроллер: показ/скрытие, кнопка «Назад к сессиям», Esc,
  *    обновление на новом снимке пока экран открыт (board-событие),
  *    пустой период, строка «N сессий без данных о токенах».
@@ -25,6 +28,8 @@ import {
   dayLabel,
   formatUsageTokens,
   startOfDayMs,
+  subagentsFullLabel,
+  subagentsTokensLabel,
   usageWindowStartMs,
   USAGE_WINDOW_DAYS,
   type UsageController,
@@ -131,6 +136,32 @@ const baseSessions = (): Session[] => [
   }),
 ];
 
+/**
+ * Дочерняя (субагент) сессия: `identity.parent_session_id` — единственная
+ * честная связь с родителем (docs/14 §2: `meta.json.child_sessions`
+ * ненадёжен и здесь не используется).
+ */
+function makeChild(
+  id: string,
+  parentId: string,
+  total: number | null,
+  atMs: number = TODAY_15,
+): Session {
+  return makeSession({
+    id,
+    display_name: `субагент ${id}`,
+    tokens: total === null ? null : makeTokens(total),
+    updated_at_ms: atMs,
+    identity: {
+      kind: 'Subagent',
+      session_id: id,
+      root_session_id: parentId,
+      parent_session_id: parentId,
+      depth: 1,
+    },
+  });
+}
+
 // ---- чистые функции --------------------------------------------------------
 
 describe('formatUsageTokens (свой helper, подход formatTokens из tree.ts)', () => {
@@ -229,7 +260,132 @@ describe('buildUsageReport (группировка, суммы, сортиров
   });
 });
 
-// ---- DOM-контроллер --------------------------------------------------------
+describe('подписи субагентов (свёртка docs/14 §2)', () => {
+  it('subagentsTokensLabel: «+N t» или честный «—» без детей/данных', () => {
+    expect(subagentsTokensLabel(3, 600)).toBe('+600 t');
+    expect(subagentsTokensLabel(2, 1_500_000)).toBe('+1.5M t');
+    // Нет детей, у всех детей null — «—» (null-стойкость, план §3).
+    expect(subagentsTokensLabel(0, 600)).toBe('—');
+    expect(subagentsTokensLabel(3, null)).toBe('—');
+  });
+
+  it('subagentsFullLabel: полный текст для скринридера', () => {
+    expect(subagentsFullLabel(0, null)).toBe('субагентов нет');
+    expect(subagentsFullLabel(3, null)).toBe('3 субагента без данных о токенах');
+    expect(subagentsFullLabel(1, 600)).toBe('1 субагент · 600 токенов');
+    expect(subagentsFullLabel(5, 600)).toBe('5 субагентов · 600 токенов');
+  });
+});
+
+describe('buildUsageReport: свёртка корень+дети (docs/14 «Разведка замера» п.2)', () => {
+  it('один родитель с 3 детьми: строка одна, total = корень + Σ детей, «+N t»', () => {
+    const snapshot = makeSnapshot([
+      makeSession({ id: 'root', display_name: 'оркестраторская', tokens: makeTokens(1000), updated_at_ms: TODAY_15 }),
+      makeChild('c1', 'root', 100),
+      makeChild('c2', 'root', 200),
+      makeChild('c3', 'root', 300),
+    ]);
+    const report = buildUsageReport(snapshot, NOW);
+
+    // Дети — НЕ отдельные строки: в таблице только корень.
+    expect(report.sessions.map((row) => row.sessionId)).toEqual(['root']);
+    expect(report.missingTokens).toBe(0);
+
+    const root = report.sessions[0]!;
+    // Честная сумма: 1000 у корня + 100+200+300 у детей (без свёртки
+    // задача выглядела бы на 600 токенов дешевле, чем есть).
+    expect(root.total).toBe(1600);
+    expect(root.tokensLabel).toBe('1.6k t');
+    expect(root.subagents).toEqual({ count: 3, total: 600, label: '+600 t' });
+    // Дни и период — только по корням (с детьми внутри): один день,
+    // 1600 токенов, 1 сессия-корень.
+    expect(report.periodTotal).toBe(1600);
+    expect(report.days).toEqual([
+      { dayMs: startOfDayMs(TODAY_15), label: 'сегодня · 05.12', total: 1600, sessions: 1, barPercent: 100 },
+    ]);
+  });
+
+  it('ребёнок с null-токенами: в сумму не входит, но в счётчике детей виден', () => {
+    const snapshot = makeSnapshot([
+      makeSession({ id: 'root', tokens: makeTokens(1000), updated_at_ms: TODAY_15 }),
+      makeChild('c1', 'root', 100),
+      makeChild('c2', 'root', null),
+    ]);
+    const root = buildUsageReport(snapshot, NOW).sessions[0]!;
+    expect(root.total).toBe(1100);
+    expect(root.subagents).toEqual({ count: 2, total: 100, label: '+100 t' });
+  });
+
+  it('null у корня и ВСЕХ детей → честный «—»: ни дня, ни периода, missingTokens', () => {
+    const snapshot = makeSnapshot([
+      makeSession({ id: 'root', tokens: null, updated_at_ms: TODAY_15 }),
+      makeChild('c1', 'root', null),
+      makeChild('c2', 'root', null),
+    ]);
+    const report = buildUsageReport(snapshot, NOW);
+    const root = report.sessions[0]!;
+    expect(root.total).toBeNull();
+    expect(root.tokensLabel).toBe('—');
+    expect(root.subagents).toEqual({ count: 2, total: null, label: '—' });
+    expect(report.periodTotal).toBe(0);
+    expect(report.days[0]!).toMatchObject({ total: 0, sessions: 1 });
+    expect(report.missingTokens).toBe(1);
+  });
+
+  it('null у корня, но есть токены у ребёнка → строка не «н/д»: total из детей', () => {
+    const snapshot = makeSnapshot([
+      makeSession({ id: 'root', tokens: null, updated_at_ms: TODAY_15 }),
+      makeChild('c1', 'root', 250),
+    ]);
+    const root = buildUsageReport(snapshot, NOW).sessions[0]!;
+    expect(root.total).toBe(250);
+    expect(reportMissing(buildUsageReport(snapshot, NOW))).toBe(0);
+  });
+
+  it('дни/период только по корням: дети не удваивают суммы между строками', () => {
+    const snapshot = makeSnapshot([
+      makeSession({ id: 'r1', tokens: makeTokens(1000), updated_at_ms: TODAY_15 }),
+      makeChild('c1', 'r1', 500),
+      makeSession({ id: 'r2', tokens: makeTokens(400), updated_at_ms: TODAY_10 }),
+    ]);
+    const report = buildUsageReport(snapshot, NOW);
+    expect(report.sessions.map((row) => row.sessionId)).toEqual(['r1', 'r2']);
+    // Сегодня: (1000+500) + 400 — по корням, дети внутри них.
+    expect(report.periodTotal).toBe(1900);
+    expect(report.days[0]!).toMatchObject({ total: 1900, sessions: 2, barPercent: 100 });
+  });
+
+  it('ребёнок корня ЗА окном не попадает никуда: суммы только по корням окна', () => {
+    const snapshot = makeSnapshot([
+      // Корень в окне, его «древний» ребёнок всё равно сворачивается в него.
+      makeSession({ id: 'in', tokens: makeTokens(100), updated_at_ms: TODAY_15 }),
+      makeChild('old-child', 'in', 50, DAYS_20),
+      // Корень за окном: ни строки, ни токенов его ребёнка в отчёте нет.
+      makeSession({ id: 'out', tokens: makeTokens(999_999), updated_at_ms: DAYS_20 }),
+      makeChild('out-child', 'out', 777, TODAY_15),
+    ]);
+    const report = buildUsageReport(snapshot, NOW);
+    expect(report.sessions.map((row) => row.sessionId)).toEqual(['in']);
+    expect(report.sessions[0]!.subagents).toEqual({ count: 1, total: 50, label: '+50 t' });
+    expect(report.periodTotal).toBe(150);
+  });
+
+  it('чистые helpers свёртки не дают NaN при мусорных total (риск R-5)', () => {
+    const snapshot = makeSnapshot([
+      makeSession({ id: 'root', tokens: makeTokens(Number.NaN), updated_at_ms: TODAY_15 }),
+      makeChild('c1', 'root', 10),
+    ]);
+    const root = buildUsageReport(snapshot, NOW).sessions[0]!;
+    expect(root.total).toBe(10);
+    expect(root.tokensLabel).toBe('10 t');
+  });
+});
+
+/** missingTokens отчёта — для читаемости проверок null-стойкости. */
+function reportMissing(report: ReturnType<typeof buildUsageReport>): number {
+  return report.missingTokens;
+}
+
 
 describe('DOM-контроллер экрана Usage', () => {
   let closed = 0;
@@ -299,11 +455,47 @@ describe('DOM-контроллер экрана Usage', () => {
     const s4Tokens = s4?.querySelector<HTMLElement>('td.usage__num');
     expect(s4Tokens?.getAttribute('aria-label')).toBe('нет данных о токенах');
 
+    // Подвал: подпись честности (docs/14 §2) — вместе с данными.
+    const note = query('[data-testid="usage-note"]');
+    expect(note?.hidden).toBe(false);
+    expect(note?.textContent).toContain('суммы включают токены субагентов');
+
     // Подвал: null-токены — отдельной строкой, в суммы не входят.
     const missing = query('[data-testid="usage-missing"]');
     expect(missing?.hidden).toBe(false);
     expect(missing?.textContent).toContain('1 сессия без данных о токенах');
     expect(missing?.textContent).not.toMatch(/NaN|undefined/);
+  });
+
+  it('свёртка в DOM: дети — колонка «субагенты +N t» в строке корня', () => {
+    screen.open(
+      makeSnapshot([
+        makeSession({ id: 'root', display_name: 'оркестраторская', tokens: makeTokens(1000, 400), updated_at_ms: TODAY_15 }),
+        makeChild('c1', 'root', 100),
+        makeChild('c2', 'root', 200),
+        makeChild('c3', 'root', 300),
+      ]),
+      NOW,
+    );
+
+    // Одна строка-корень: дети НЕ отдельными строками.
+    const rows = [...root.querySelectorAll<HTMLElement>('.usage__row')];
+    expect(rows).toHaveLength(1);
+    expect(rows[0]!.dataset['sessionId']).toBe('root');
+
+    // Токены строки — с детьми: «1.6k t», SR слышит полное число.
+    const tokensCell = rows[0]!.querySelectorAll<HTMLElement>('td.usage__num')[0]!;
+    expect(tokensCell.textContent).toBe('1.6k t');
+    expect(tokensCell.getAttribute('aria-label')).toBe('1600 токенов');
+
+    // Колонка субагентов: «+600 t», SR слышит счётчик и полную сумму.
+    const subagentsCell = rows[0]!.querySelectorAll<HTMLElement>('td.usage__num')[1]!;
+    expect(subagentsCell.textContent).toBe('+600 t');
+    expect(subagentsCell.getAttribute('aria-label')).toBe('3 субагента · 600 токенов');
+
+    // Заголовок таблицы знает про новую колонку.
+    const heads = [...root.querySelectorAll<HTMLElement>('.usage__th')].map((th) => th.textContent);
+    expect(heads).toContain('Субагенты');
   });
 
   it('пустой период: бары и таблица спрятаны, подсказка видна', () => {
@@ -312,6 +504,8 @@ describe('DOM-контроллер экрана Usage', () => {
     expect(query('[data-testid="usage-days"]')?.hidden).toBe(true);
     expect(query('[data-testid="usage-table"]')?.hidden).toBe(true);
     expect(query('[data-testid="usage-empty"]')?.hidden).toBe(false);
+    // Нет данных — подпись честности не нужна.
+    expect(query('[data-testid="usage-note"]')?.hidden).toBe(true);
     expect(query('[data-testid="usage-missing"]')?.hidden).toBe(true);
   });
 

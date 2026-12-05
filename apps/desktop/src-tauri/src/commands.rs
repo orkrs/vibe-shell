@@ -24,8 +24,9 @@
 //! `shell:allow-execute`. Запуск `vibe` — только через PTY демона (`vs-pty`).
 
 use crate::ctx::AppCtx;
-use crate::dto::{ProfilesDto, SnapshotDto};
+use crate::dto::{ProfilesDto, SnapshotDto, WorkspaceFilesDto};
 use crate::profiles::{self, ProfilePaths, ProfilesError};
+use crate::workspace_files;
 use tauri::ipc::{Channel, InvokeResponseBody};
 use tauri::State;
 use vs_core::{Capabilities, OpenResult};
@@ -229,10 +230,27 @@ pub async fn profiles_uninstall(ctx: State<'_, AppCtx>, ts: String) -> Result<()
     profiles::uninstall(&profile_paths(&ctx), &ts).map_err(profiles_problem)
 }
 
+// ── Файлы рабочей области (шаг 5e плана MVP, docs/14-mvp-plan.md §5e) ──────
+//
+// `goal.md`/`plan.md` в `<cwd>/.vibe-shell/` пишет сам оркестратор по промпту
+// профиля; оболочка только читает (модуль `src/workspace_files.rs`). Команда
+// тонкая: один снапшот `vs-core` (cwd сессии) + один вызов модуля.
+
+/// `goal.md`/`plan.md` из `<cwd сессии>/.vibe-shell/` (§5e). Отсутствующие
+/// файлы — `null`/`0`, не ошибка; сессии без `cwd` — `Problem::NotFound`.
+#[tauri::command(rename_all = "camelCase")]
+pub async fn workspace_files(
+    ctx: State<'_, AppCtx>,
+    session_id: SessionId,
+) -> Result<WorkspaceFilesDto, Problem> {
+    let snapshot = ctx.core().snapshot().await?;
+    workspace_files::files_for(&snapshot, &session_id)
+}
+
 /// Имена всех команд в порядке объявления. Единственный источник правды
 /// для проверок: `tests/contracts.rs` сверяет его с `#[tauri::command]`
 /// в исходнике и с `invoke_handler` в `lib.rs`.
-pub const COMMAND_NAMES: [&str; 20] = [
+pub const COMMAND_NAMES: [&str; 21] = [
     "core_snapshot",
     "capabilities",
     "open_session",
@@ -253,6 +271,7 @@ pub const COMMAND_NAMES: [&str; 20] = [
     "profiles_preview",
     "profiles_install",
     "profiles_uninstall",
+    "workspace_files",
 ];
 
 #[cfg(test)]

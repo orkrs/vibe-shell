@@ -111,8 +111,33 @@ impl CoreLink {
     }
 
     /// Доступность операций (§4.8 `AppCore::capabilities`).
+    ///
+    /// Единственная команда, которая **не** падает без ядра (шаг 6 плана MVP
+    /// §6): если `AppCore` не поднялся (типичный случай — нет `~/.vibe` →
+    /// `StoreUnavailable`), UI должен показать баннер «Нет ~/.vibe», а для
+    /// этого ему нужны факты окружения. Поэтому без ядра возвращается
+    /// деградированный `Capabilities`: все `can_*` — `false`, `reason` —
+    /// причина неудачного старта, а `vibe_home_exists`/`vibe_bin` — из путей
+    /// конфига через [`Capabilities::environment_facts`] (бинарь не
+    /// запускается, проверяется только существование пути).
     pub async fn capabilities(&self) -> Result<Capabilities, Problem> {
-        Ok(self.core()?.capabilities())
+        let core = self.with_state(|state| state.core.clone());
+        match core {
+            Some(core) => Ok(core.capabilities()),
+            None => {
+                let (vibe_home_exists, vibe_bin) =
+                    Capabilities::environment_facts(&self.config.vibe_home, &self.config.vibe_bin);
+                Ok(Capabilities {
+                    can_open_session: false,
+                    can_split: false,
+                    can_interrupt_subagent: false,
+                    can_use_rpc: false,
+                    reason: self.start_problem(),
+                    vibe_home_exists,
+                    vibe_bin,
+                })
+            }
+        }
     }
 
     /// Открывает сессию в панели (§4.8 `AppCore::open_session`).
@@ -457,6 +482,108 @@ mod tests {
                 .expect_err("interrupt недоступен");
             // Ядра нет — сначала честная причина про AppCore, а не про RPC.
             assert_eq!(problem.code, ProblemCode::Internal);
+        });
+    }
+
+    // ── Шаг 6 плана MVP §6: capabilities без ядра (баннеры пустых состояний) ──
+
+    use std::path::PathBuf;
+    use std::sync::atomic::{AtomicU64, Ordering};
+
+    /// Уникальный временный каталог: `std::env::temp_dir` + pid + счётчик
+    /// (сторонних крейтов не подключаем — как `profiles.rs`).
+    fn temp_root(label: &str) -> PathBuf {
+        static COUNTER: AtomicU64 = AtomicU64::new(0);
+        let n = COUNTER.fetch_add(1, Ordering::Relaxed);
+        let dir = std::env::temp_dir().join(format!(
+            "vs-app-corelink-{}-{}-{n}",
+            label,
+            std::process::id()
+        ));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).expect("временный каталог");
+        dir
+    }
+
+    /// Конфиг на временном «доме»: `VIBE_HOME`/`VIBE_SHELL_VIBE_BIN` заданы,
+    /// остальное — дефолты `from_lookup`.
+    fn config_for(home: &std::path::Path) -> AppConfig {
+        let vibe_home = home.join(".vibe");
+        let vibe_bin = home.join(".local").join("bin").join("vibe");
+        AppConfig::from_lookup(
+            |name| match name {
+                "VIBE_HOME" => Some(vibe_home.to_string_lossy().into_owned()),
+                "VIBE_SHELL_VIBE_BIN" => Some(vibe_bin.to_string_lossy().into_owned()),
+                _ => None,
+            },
+            home,
+        )
+        .expect("config")
+    }
+
+    #[test]
+    fn capabilities_without_core_report_environment_facts() {
+        // Ядро не стартовало (его в тесте и не поднимают): capabilities —
+        // единственная команда, которая обязана отвечать Ok, иначе UI не
+        // сможет показать баннеры «Нет ~/.vibe» / «vibe не найден» (§6).
+        tauri::async_runtime::block_on(async {
+            let home = temp_root("caps-no-core");
+            let link = CoreLink::new(config_for(&home));
+            assert!(!link.is_connected());
+            let caps = link.capabilities().await.expect("capabilities без ядра");
+            assert!(!caps.can_open_session, "нечего открывать без демона");
+            assert!(!caps.can_split);
+            assert!(!caps.can_use_rpc);
+            assert!(
+                caps.reason.is_none(),
+                "start ещё не пробовали — причины нет"
+            );
+            assert!(!caps.vibe_home_exists, "~/.vibe в пустом доме нет");
+            assert_eq!(caps.vibe_bin, None, "бинаря vibe нет");
+        });
+    }
+
+    #[test]
+    fn capabilities_fallback_sees_real_environment() {
+        // `~/.vibe` и бинарь существуют → факты окружения честные, даже когда
+        // ядро не поднялось (например, демон недоступен, а стор жив).
+        tauri::async_runtime::block_on(async {
+            let home = temp_root("caps-env");
+            std::fs::create_dir_all(home.join(".vibe").join("logs").join("session"))
+                .expect("vibe home");
+            let bin = home.join(".local").join("bin").join("vibe");
+            std::fs::create_dir_all(bin.parent().expect("bin dir")).expect("bin dir");
+            std::fs::write(&bin, b"#!/bin/sh\n").expect("бинарь");
+
+            let link = CoreLink::new(config_for(&home));
+            let caps = link.capabilities().await.expect("capabilities");
+            assert!(caps.vibe_home_exists);
+            assert_eq!(
+                caps.vibe_bin,
+                Some(bin.to_string_lossy().into_owned()),
+                "путь к существующему бинарю отдаётся как есть"
+            );
+        });
+    }
+
+    #[test]
+    fn capabilities_fallback_keeps_start_problem_reason() {
+        // Нет `~/.vibe` → `AppCore::start` падает `StoreUnavailable`; после
+        // этого capabilities всё ещё Ok, а `reason` несёт причину старта —
+        // UI показывает «Нет ~/.vibe», а не безымянную деградацию.
+        tauri::async_runtime::block_on(async {
+            let home = temp_root("caps-start-fail");
+            let link = CoreLink::new(config_for(&home));
+            let problem = link.start().await.expect_err("без ~/.vibe старт падает");
+            assert_eq!(problem.code, ProblemCode::StoreUnavailable);
+            let caps = link
+                .capabilities()
+                .await
+                .expect("capabilities после ошибки");
+            assert!(!caps.vibe_home_exists);
+            let reason = caps.reason.expect("причина неудачного старта");
+            assert_eq!(reason.code, ProblemCode::StoreUnavailable);
+            assert!(!caps.can_open_session);
         });
     }
 }

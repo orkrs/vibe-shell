@@ -21,10 +21,16 @@
  * Ctrl+K — быстрый переключатель сессий (`switcher.ts`), Ctrl+T — новая
  * сессия (`newsession.ts`: папка + профиль агента), Ctrl+F — поиск
  * в дереве. Сопоставление клавиш — чистая функция `hotkeys.ts`.
+ *
+ * Сплит (шаг 2 MVP §2, «один сплит»): Mod+\ или кнопка в табстрипе активной
+ * панели делят её область на 2 колонки; во второй — вид ТОЙ ЖЕ сессии (И1:
+ * PTY один, оба вида адресуют port-вызовы панели-владелице). Чистая логика
+ * переключателя — `split.ts`; расхлопа на бэке нет — повтор убирает вид,
+ * лист раскладки живёт в state.json до следующего split_pane.
  */
 
 import type { Health, PaneId, Problem, Session, WorkspaceSnapshot } from '../contracts';
-import type { OpenResult, VsIpc } from '../ipc';
+import type { Capabilities, OpenResult, VsIpc } from '../ipc';
 import { asProblem } from '../ipc';
 import {
   TerminalView,
@@ -43,13 +49,17 @@ import {
   sunIcon,
 } from './icons';
 import { hotkeyAction } from './hotkeys';
-import { createNewSessionDialog, recentFolders } from './newsession';
+import { createNewSessionDialog, packAgentNames, recentFolders } from './newsession';
 import { renderTree, type TreeController } from './tree';
 import { initTheme, currentTheme, toggleTheme } from './theme';
 import { createSwitcher, cycleIndex, findSession, toSwitcherItems } from './switcher';
 import { buildStatusSegments, renderStatusbar } from './statusbar';
 import { createUsageScreen } from './usage';
 import { createProfilesScreen } from './profiles';
+import { nextSplitToggle } from './split';
+import { createGoalZone } from './goalbar';
+import { createAdvisor } from './advisor';
+import { pickEmptyState, type EmptyState } from './emptystate';
 import { planRestore, type RestoreItem } from './restore';
 
 /** Что даёт фабрика терминала: xterm + fit (+ размер бокса для диагностики). */
@@ -95,15 +105,35 @@ export interface AppOptions {
   restoreTabs?: boolean;
 }
 
+/**
+ * Второй вид сплита (И1): лист из `split_pane` нужен только буккипингу
+ * раскладки бэка — PTY у сессии один, поток/ввод/resize идут через
+ * панель-владелицу.
+ */
+interface SplitView {
+  /** Leaf второй колонки (`t7:1`); в port-вызовы не подставляется. */
+  leaf: PaneId;
+  /** Колонка-обёртка (даёт хосту определённый бокс). */
+  column: HTMLElement;
+  host: HTMLElement;
+  xterm: TerminalFactoryHandle;
+  view: TerminalView;
+}
+
 /** Открытая панель: таб-стрип + терминал. Живёт до закрытия сессии (И1). */
 interface OpenPane {
   sessionId: string;
   pane: PaneId;
   element: HTMLElement;
+  body: HTMLElement;
   host: HTMLElement;
   tab: HTMLElement;
+  /** Кнопка сплита в табстрипе (aria-pressed = «есть второй вид»). */
+  splitToggle: HTMLButtonElement;
   xterm: TerminalFactoryHandle;
   view: TerminalView;
+  /** Второй вид той же сессии; `null` — панель в одну колонку. */
+  split: SplitView | null;
 }
 
 /** Ручка приложения (нужна `main.ts` и тестам). */
@@ -128,6 +158,29 @@ function el<K extends keyof HTMLElementTagNameMap>(
   if (className !== undefined) node.className = className;
   if (text !== undefined) node.textContent = text;
   return node;
+}
+
+/**
+ * Иконка сплита — две колонки, 12×12, штрих 1.4 (стиль `icons.ts`).
+ * `createElementNS`, без `innerHTML` — CSP APP-слоя (T23).
+ */
+function splitIcon(): SVGSVGElement {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('width', '12');
+  svg.setAttribute('height', '12');
+  svg.setAttribute('viewBox', '0 0 12 12');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.setAttribute('focusable', 'false');
+  for (const x of [1.5, 7]) {
+    const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+    rect.setAttribute('x', String(x));
+    rect.setAttribute('y', '1.5');
+    rect.setAttribute('width', '3.5');
+    rect.setAttribute('height', '9');
+    rect.setAttribute('rx', '1');
+    svg.appendChild(rect);
+  }
+  return svg;
 }
 
 /** Запускает каркас в `root`. Ошибки бэкенда показываются в нижней строке. */
@@ -246,7 +299,16 @@ export async function startApp(root: HTMLElement, ipc: VsIpc, options: AppOption
   );
   placeholderHint.dataset['testid'] = 'placeholder-hint';
   placeholder.append(placeholderFlag, placeholderText, placeholderHint);
-  workspace.appendChild(placeholder);
+
+  // ── Баннер пустых/ошибочных состояний (шаг 6 MVP §6) ────────────────────
+  // Верх рабочей области: «нет ~/.vibe», «vibe не найден», «демон упал»,
+  // «сессия занята», «сессий нет». `role="alert"` — текст читается
+  // скринридером (доступность: не только цвет); правила — `emptystate.ts`.
+  const emptyBanner = el('div', 'empty-banner');
+  emptyBanner.setAttribute('role', 'alert');
+  emptyBanner.dataset['testid'] = 'empty-banner';
+  emptyBanner.hidden = true;
+  workspace.append(emptyBanner, placeholder);
 
   // Статусбар (план §3): сегменты активной сессии слева, проблема — рядом
   // (как раньше), часы снимка и dev-диагностика — справа.
@@ -273,16 +335,22 @@ export async function startApp(root: HTMLElement, ipc: VsIpc, options: AppOption
   // конфликта лиза по последней проблеме.
   let lastHealth: Health | null = null;
   let leaseConflict = false;
+  // §6: факты окружения из `capabilities` и последняя проблема — вход
+  // `pickEmptyState`; снимок при этом может быть вообще недоступен.
+  let lastCapabilities: Capabilities | null = null;
+  let lastProblem: Problem | null = null;
 
   const showProblem = (problem: Problem): void => {
     problemText.textContent = `${problem.code}: ${problem.message}`;
     problemText.title = problem.detail ?? problem.message;
+    lastProblem = problem;
     // Конфликт лиза (LeaseConflict/RpcConflict из open_session, ADR-0005)
     // подсвечивает сегмент лиза красным (план §3 «состояние лиза»).
     if (problem.code === 'LeaseConflict' || problem.code === 'RpcConflict') {
       leaseConflict = true;
       refreshStatusbar();
     }
+    refreshEmptyState();
   };
 
   /**
@@ -296,6 +364,79 @@ export async function startApp(root: HTMLElement, ipc: VsIpc, options: AppOption
       statusBar,
       buildStatusSegments({ snapshot: current, sessionId: activeId, health: lastHealth, leaseConflict }),
     );
+  };
+
+  // ── баннер пустых/ошибочных состояний (шаг 6 MVP §6) ─────────────────────
+  // Правила — чистая `pickEmptyState` (`emptystate.ts`); здесь только DOM:
+  // текст состояния, подсказка и кнопка. Перерисовка только при смене
+  // состояния — `vs://board` приходит каждую секунду, а rebuild DOM рвал бы
+  // hover/focus кнопки и спамил бы `role="alert"` в скринридере.
+  let emptyBannerKey = '';
+  const refreshEmptyState = (): void => {
+    if (disposed) return;
+    const state = pickEmptyState({
+      snapshot: current,
+      health: lastHealth,
+      capabilities: lastCapabilities,
+      problem: lastProblem,
+    });
+    if (state === null) {
+      if (!emptyBanner.hidden) {
+        emptyBanner.hidden = true;
+        emptyBanner.replaceChildren();
+        emptyBannerKey = '';
+      }
+      return;
+    }
+    const key = `${state.kind}:${state.title}`;
+    if (emptyBanner.hidden || key !== emptyBannerKey) {
+      renderEmptyState(state);
+    }
+  };
+
+  /** Рисует один баннер: заголовок + подсказка + кнопка действия. */
+  const renderEmptyState = (state: EmptyState): void => {
+    emptyBannerKey = `${state.kind}:${state.title}`;
+    emptyBanner.dataset['kind'] = state.kind;
+    emptyBanner.replaceChildren(
+      el('p', 'empty-banner__title', state.title),
+      el('p', 'empty-banner__hint', state.hint),
+    );
+    if (state.action !== undefined) {
+      const button = el('button', 'empty-banner__action');
+      button.type = 'button';
+      button.textContent = state.action === 'retry' ? 'Повторить' : 'Новая сессия';
+      button.addEventListener('click', () => {
+        if (state.action === 'new-session') {
+          openNewSessionDialog();
+          return;
+        }
+        // «Повторить»: перепроверить окружение; если старт вообще не удался —
+        // попробовать ещё раз получить снимок (например, ~/.vibe уже создали).
+        void refreshEnvironment();
+      });
+      emptyBanner.appendChild(button);
+    }
+    emptyBanner.hidden = false;
+  };
+
+  /** «Повторить»: свежие capabilities (+ снимок, если доска так и не пришла). */
+  const refreshEnvironment = async (): Promise<void> => {
+    try {
+      lastCapabilities = await ipc.capabilities();
+    } catch (error) {
+      // capabilities обязана отвечать даже без ядра (core_link.rs), но если
+      // IPC сам недоступен — честная проблема в футере, баннер не угадывает.
+      showProblem(asProblem(error));
+    }
+    if (current === null) {
+      try {
+        apply(await ipc.coreSnapshot());
+      } catch (error) {
+        showProblem(asProblem(error));
+      }
+    }
+    refreshEmptyState();
   };
 
   // ── шапка: тема, поиск, разделы ───────────────────────────
@@ -427,6 +568,8 @@ export async function startApp(root: HTMLElement, ipc: VsIpc, options: AppOption
     }
     placeholder.hidden = true;
     pane.view.refitAfterLayout(1);
+    // Сплит-вид той же панели тоже встаёт в готовый бокс (T25).
+    pane.split?.view.refitAfterLayout(1);
     pane.view.focus();
     tree?.select(pane.sessionId);
     // Сменилась активная панель — сегменты модель/контекст/токены теперь её.
@@ -465,10 +608,26 @@ export async function startApp(root: HTMLElement, ipc: VsIpc, options: AppOption
       tab.title = argvTitle;
       tabstrip.append(tab);
 
+      // Сплит (шаг 2 MVP §2): кнопка в табстрипе; состояние — aria-pressed,
+      // как у темы (доступность §6: не только hover-действия).
+      const splitToggle = el('button', 'tabstrip__split');
+      splitToggle.type = 'button';
+      splitToggle.dataset['testid'] = 'split-toggle';
+      splitToggle.setAttribute('aria-pressed', 'false');
+      splitToggle.setAttribute('aria-label', 'Разделить панель: второй вид сессии');
+      splitToggle.title = 'Сплит: второй вид сессии — Mod+\\';
+      splitToggle.appendChild(splitIcon());
+      tabstrip.append(splitToggle);
+
       const body = el('div', 'pane__body');
+      // Колонка-обёртка: в сплите `.pane__body` становится grid'ом, а хост
+      // обязан лежать в определённом боксе (`absolute; inset: 0`) — иначе
+      // `FitAddon` молчит и размер терминала не меняется (T25).
+      const column = el('div', 'pane__col');
       const host = el('div', 'pane__host');
       host.dataset['testid'] = 'pane-host';
-      body.appendChild(host);
+      column.appendChild(host);
+      body.appendChild(column);
       element.append(tabstrip, body);
       workspace.appendChild(element);
 
@@ -494,9 +653,21 @@ export async function startApp(root: HTMLElement, ipc: VsIpc, options: AppOption
         onSize: () => scheduleDiag(),
       });
       pasteInto = (text) => view.paste(text);
-      const pane: OpenPane = { sessionId: sessionKey, pane: opened.pane, element, host, tab, xterm, view };
+      const pane: OpenPane = {
+        sessionId: sessionKey,
+        pane: opened.pane,
+        element,
+        body,
+        host,
+        tab,
+        splitToggle,
+        xterm,
+        view,
+        split: null,
+      };
       panes.set(sessionKey, pane);
       tab.addEventListener('click', () => activate(pane));
+      splitToggle.addEventListener('click', () => void toggleSplit());
       activate(pane);
       // T32 (F1, docs/13 §2.2): восстанавливаем экран из снапшота демона —
       // рестарт окна больше не обнуляет живую панель. Пишем после mount,
@@ -529,8 +700,11 @@ export async function startApp(root: HTMLElement, ipc: VsIpc, options: AppOption
       return existing;
     }
     const opened = await ipc.openSession({ Resume: { session_id: session.id } });
-    // Открытие удалось — прошлый конфликт лиза снят (сегмент снова «свободен»).
+    // Открытие удалось — прошлый конфликт лиза снят (сегмент снова «свободен»);
+    // баннер §6 «Сессия занята другим процессом» уходит вместе с ним.
     leaseConflict = false;
+    lastProblem = null;
+    refreshEmptyState();
     return mountOpenedPane(opened, session.id, `vibe --resume ${session.id}`);
   };
 
@@ -543,9 +717,109 @@ export async function startApp(root: HTMLElement, ipc: VsIpc, options: AppOption
   const openNewPane = async (cwd: string, agent: string | null): Promise<OpenPane> => {
     const opened = await ipc.openSession({ New: { cwd, agent } });
     leaseConflict = false;
+    lastProblem = null;
+    refreshEmptyState();
     const sessionKey = `new:t${opened.pane.tab}:${opened.pane.leaf}`;
     const argvTitle = agent === null ? 'vibe' : `vibe --agent ${agent}`;
     return mountOpenedPane(opened, sessionKey, argvTitle);
+  };
+
+  // ── сплит (шаг 2 MVP §2, «один сплит»; чистая логика — split.ts) ────────
+  // И1: панели сессии делят один PTY. `split_pane` заводит в раскладке бэка
+  // второй leaf (t7:1), но демон про него не знает — вывод приходит только
+  // панели-владелице. Поэтому второй вид адресует ВСЕ port-вызовы (поток,
+  // ввод, resize, ack, снапшот) исходной панели; leaf — буккипинг раскладки.
+
+  /** Убирает второй вид: DOM, xterm, подписка на поток. Сессия живёт (И1). */
+  const disposeSplitView = (pane: OpenPane): void => {
+    const split = pane.split;
+    if (split === null) return;
+    pane.split = null;
+    split.view.dispose();
+    split.xterm.dispose();
+    split.column.remove();
+    pane.body.classList.remove('pane__body--split');
+    pane.splitToggle.setAttribute('aria-pressed', 'false');
+  };
+
+  /**
+   * Монтирует второй вид в правой колонке. Снапшот — тот же T32-путь, что у
+   * первой панели: экран приходит из демона, поток уже идёт обоим видам.
+   * Отказ (`terminalStream` недоступен) обязан оставить панель рабочей.
+   */
+  const mountSplitView = async (pane: OpenPane, leaf: PaneId): Promise<void> => {
+    const column = el('div', 'pane__col');
+    const host = el('div', 'pane__host');
+    host.dataset['testid'] = 'pane-host';
+    host.dataset['splitLeaf'] = `t${leaf.tab}:${leaf.leaf}`;
+    column.appendChild(host);
+    pane.body.classList.add('pane__body--split');
+    pane.body.appendChild(column);
+    try {
+      let pasteInto: ((text: string) => void) | null = null;
+      const xterm = createTerminal(host, { onPasteText: (text) => pasteInto?.(text) });
+      const view = await TerminalView.mount({
+        // PTY один (И1): вид подписан на панель-владелицу, не на лист сплита.
+        pane: pane.pane,
+        host,
+        port: ipc,
+        terminal: xterm.terminal,
+        fit: xterm.fit,
+        onProblem: showProblem,
+        onExit: (exit) =>
+          showProblem({
+            code: 'PaneNotFound',
+            message: `панель завершилась: код ${exit.code ?? '—'}, сигнал ${exit.signal ?? '—'}`,
+            retryable: true,
+            detail: null,
+          }),
+        onSize: () => scheduleDiag(),
+      });
+      pasteInto = (text) => view.paste(text);
+      pane.split = { leaf, column, host, xterm, view };
+      pane.splitToggle.setAttribute('aria-pressed', 'true');
+      try {
+        const snapshot = await ipc.paneSnapshot(pane.pane);
+        restoreSnapshot(xterm.terminal, snapshot);
+      } catch {
+        // снапшота нет — живой поток уже показывает экран
+      }
+    } catch (error) {
+      // вид не встал: колонку убираем, панель остаётся в одну колонку
+      column.remove();
+      pane.body.classList.remove('pane__body--split');
+      throw error;
+    }
+  };
+
+  /**
+   * Mod+\ / кнопка: сплит активной панели и обратно. План — `split.ts`
+   * (`1 → 2 → 1` колонки). Расхлопа на бэке нет: лист остаётся в state.json,
+   * повторный сплит возьмёт следующий свободный leaf (v0.1, «один сплит»).
+   */
+  const toggleSplit = async (): Promise<void> => {
+    const pane = [...panes.values()].find((candidate) => !candidate.element.hidden);
+    if (pane === undefined || disposed) return;
+    const action = nextSplitToggle(pane.split !== null);
+    if (action.type === 'unsplit') {
+      disposeSplitView(pane);
+      // Первая колонка стала шире: её бокс изменился — повторный fit.
+      pane.view.refitAfterLayout(1);
+      pane.view.focus();
+      scheduleDiag();
+      return;
+    }
+    try {
+      const leaf = await ipc.splitPane(pane.pane, action.dir, action.ratio);
+      await mountSplitView(pane, leaf);
+      // Обе колонки уже в DOM: layout считаем на готовом боксе.
+      pane.view.refitAfterLayout(1);
+      pane.split?.view.refitAfterLayout(1);
+      pane.split?.view.focus();
+      scheduleDiag();
+    } catch (error) {
+      showProblem(asProblem(error));
+    }
   };
 
   const openSession = async (session: Session): Promise<void> => {
@@ -615,11 +889,21 @@ export async function startApp(root: HTMLElement, ipc: VsIpc, options: AppOption
   workspace.appendChild(switcher.element);
 
   // ── новая сессия (план §2): Ctrl+T — диалог «папка + профиль агента» ──
-  const newSessionDialog = createNewSessionDialog({
-    onStart: (cwd, agent) => {
-      void startNewSession(cwd, agent);
+  // Профили — живой список из пака (ipc.profilesPack → files/agents): mock
+  // вернёт fake-пак, прод — `~/.vibe/agents`. Ошибка IPC не блокирует
+  // диалог: пустой список уходит в fallback-тройку внутри newsession.ts.
+  const packProfiles = await ipc
+    .profilesPack()
+    .then(packAgentNames)
+    .catch(() => []);
+  const newSessionDialog = createNewSessionDialog(
+    {
+      onStart: (cwd, agent) => {
+        void startNewSession(cwd, agent);
+      },
     },
-  });
+    packProfiles,
+  );
   workspace.appendChild(newSessionDialog.element);
 
   /**
@@ -661,6 +945,8 @@ export async function startApp(root: HTMLElement, ipc: VsIpc, options: AppOption
     const index = order.findIndex((candidate) => !candidate.element.hidden);
     if (index === -1) return;
     const pane = order[index]!;
+    // Второй вид уходит вместе с панелью (сессия живёт в демоне, §2).
+    disposeSplitView(pane);
     pane.view.dispose();
     pane.xterm.dispose();
     pane.element.remove();
@@ -709,11 +995,45 @@ export async function startApp(root: HTMLElement, ipc: VsIpc, options: AppOption
     if (import.meta.env.DEV) refreshDiag();
   };
 
+  // ── плашка цели, панель плана и советчик (шаг 5e MVP §5e) ──────────────
+  // `goal.md`/`plan.md` в `<cwd>/.vibe-shell/` пишет сам оркестратор по
+  // промпту профиля; оболочка только читает (ipc.workspaceFiles, троттлинг
+  // 30 с — внутри зоны). [Запустить как /goal] отправляет команду в PTY
+  // активной панели — цель запускает сам Vibe, оболочка ничего не решает.
+  // Пока открыт свитчер/диалог/экран (общий guard), плашка молчит.
+  const activeOpenPane = (): OpenPane | null =>
+    [...panes.values()].find((candidate) => !candidate.element.hidden) ?? null;
+  const goalZone = createGoalZone({
+    port: ipc,
+    onGoalCommand: (command) => activeOpenPane()?.view.sendInput(command),
+    isUiBlocked: () =>
+      switcher.isOpen() || newSessionDialog.isOpen() || usageScreen.isOpen() || profilesScreen.isOpen(),
+    onProblem: showProblem,
+  });
+  root.append(goalZone.goalbarElement);
+  workspace.appendChild(goalZone.planElement);
+
+  // Советчик (§5e «Подсказки»): простые правила без LLM, одна подсказка
+  // за раз, не чаще раза в 10 минут, «не показывать снова» — localStorage.
+  const advisor = createAdvisor({
+    port: ipc,
+    state: () => ({ snapshot: current, sessionId: activeOpenPane()?.sessionId ?? null }),
+    onOpenProfiles: openProfilesView,
+    onProblem: showProblem,
+  });
+  root.append(advisor.element);
+
   const apply = (snapshot: WorkspaceSnapshot): void => {
     current = snapshot;
     lastHealth = snapshot.health;
     showClock(snapshot);
     refreshStatusbar();
+    // §6: баннер живёт на том же board-событии (сессии могли появиться/исчезнуть).
+    refreshEmptyState();
+    // §5e: зона цели и советчик живут на том же board-событии (троттлинг
+    // чтений/оценок — внутри контроллеров).
+    goalZone.refresh(activeOpenPane()?.sessionId ?? null);
+    advisor.refresh();
     if (tree === null) {
       tree = renderTree(
         treeHost,
@@ -740,7 +1060,15 @@ export async function startApp(root: HTMLElement, ipc: VsIpc, options: AppOption
     }
   };
 
-  apply(await ipc.coreSnapshot());
+  // Шаг 6 MVP §6: старт обязан переживать «плохое» окружение. Без `~/.vibe`
+  // `core_snapshot` отвечает `Problem` — каркас не падает, а показывает баннер
+  // «Нет ~/.vibe» (факты возьмёт `capabilities`, она отвечает даже без ядра).
+  try {
+    apply(await ipc.coreSnapshot());
+  } catch (error) {
+    showProblem(asProblem(error));
+  }
+  await refreshEnvironment();
   unsubscribe = await ipc.subscribe((event) => {
     switch (event.type) {
       case 'board':
@@ -751,6 +1079,8 @@ export async function startApp(root: HTMLElement, ipc: VsIpc, options: AppOption
         // остальные сегменты пересобираются из уже известного `current`.
         lastHealth = event.health;
         refreshStatusbar();
+        // §6: «демон упал/поднялся» виден сразу, не дожидаясь снапшота.
+        refreshEmptyState();
         return;
       case 'problem':
         showProblem(event.problem);
@@ -763,6 +1093,7 @@ export async function startApp(root: HTMLElement, ipc: VsIpc, options: AppOption
   const onWindowResize = (): void => {
     const active = [...panes.values()].find((pane) => !pane.element.hidden);
     active?.view.refitAfterLayout(1);
+    active?.split?.view.refitAfterLayout(1);
   };
   window.addEventListener('resize', onWindowResize);
 
@@ -793,13 +1124,23 @@ export async function startApp(root: HTMLElement, ipc: VsIpc, options: AppOption
       case 'new-session':
         openNewSessionDialog();
         return;
+      case 'split-toggle':
+        void toggleSplit();
+        return;
+      case 'plan-panel':
+        // Mod+P: панель плана plan.md активной сессии (§5e).
+        goalZone.togglePlan();
+        return;
     }
   };
   window.addEventListener('keydown', onKeydown);
   // Поздняя загрузка моноширинного шрифта меняет ширину клетки — нужен ещё один fit.
   void document.fonts?.ready.then(() => {
     if (disposed) return;
-    for (const pane of panes.values()) pane.view.refitAfterLayout(1);
+    for (const pane of panes.values()) {
+      pane.view.refitAfterLayout(1);
+      pane.split?.view.refitAfterLayout(1);
+    }
   });
   if (import.meta.env.DEV) diagTimer = setInterval(refreshDiag, 500);
   // Открытие не зависит от layout (fit всё равно повторяется после него), поэтому
@@ -833,6 +1174,7 @@ export async function startApp(root: HTMLElement, ipc: VsIpc, options: AppOption
       unsubscribe?.();
       unsubscribe = null;
       for (const pane of panes.values()) {
+        disposeSplitView(pane);
         pane.view.dispose();
         pane.xterm.dispose();
       }
@@ -841,6 +1183,9 @@ export async function startApp(root: HTMLElement, ipc: VsIpc, options: AppOption
       newSessionDialog.destroy();
       usageScreen.destroy();
       profilesScreen.destroy();
+      // §5e: плашка цели/панель плана и советчик уходят вместе с каркасом.
+      goalZone.dispose();
+      advisor.dispose();
       tree?.destroy();
       tree = null;
       root.replaceChildren();

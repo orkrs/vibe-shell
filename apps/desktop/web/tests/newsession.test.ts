@@ -8,6 +8,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { Session, WorkspaceSnapshot } from '../src/contracts';
+import type { ProfilesListing } from '../src/ipc';
 import { createMockIpc, type MockIpc } from '../src/mock/ipc-mock';
 import { startApp, type AppHandle } from '../src/shell/app';
 import type { TerminalLike } from '../src/terminal';
@@ -16,6 +17,8 @@ import {
   buildOpenModeNew,
   createNewSessionDialog,
   filterFolders,
+  packAgentNames,
+  profileOptions,
   recentFolders,
   type NewSessionController,
 } from '../src/shell/newsession';
@@ -55,8 +58,59 @@ describe('buildOpenModeNew: сборка OpenMode из полей диалога
     expect(buildOpenModeNew('   ', '')).toBeNull();
   });
 
-  it('AGENT_PROFILES — три профиля экономии из packs/default/agents/', () => {
+  it('AGENT_PROFILES — дефолтная тройка экономии (fallback живого списка)', () => {
     expect(AGENT_PROFILES).toEqual(['orchestrator', 'scout', 'coder']);
+  });
+});
+
+describe('profileOptions: чистка списка профилей для селекта', () => {
+  it('валидный список проходит: трим, пустые и дубликаты отброшены', () => {
+    expect(profileOptions(['reviewer', 'coder'])).toEqual(['reviewer', 'coder']);
+    expect(profileOptions(['  scout  ', 'scout', '', '   '])).toEqual(['scout']);
+  });
+
+  it('пустой/мусорный/отсутствующий список → fallback на дефолтные три', () => {
+    // Сюда же попадает ошибка IPC в app.ts: диалог не блокируется.
+    expect(profileOptions()).toEqual([...AGENT_PROFILES]);
+    expect(profileOptions([])).toEqual([...AGENT_PROFILES]);
+    expect(profileOptions(['  ', ''])).toEqual([...AGENT_PROFILES]);
+  });
+});
+
+describe('packAgentNames: имена агентов из паков (files/agents)', () => {
+  const listing: ProfilesListing = {
+    packs: [
+      {
+        name: 'default',
+        about: 'тестовый пак',
+        agents: [
+          { name: 'orchestrator', display_name: 'Оркестратор', description: '' },
+          { name: 'scout', display_name: 'Скаут', description: '' },
+        ],
+        prompts: [],
+        snippet: '',
+      },
+      {
+        name: 'extra',
+        about: 'второй пак',
+        agents: [
+          { name: 'scout', display_name: 'дубль из другого пака', description: '' },
+          { name: 'reviewer', display_name: 'Ревьюер', description: '' },
+          { name: '   ', display_name: 'мусорное имя', description: '' },
+        ],
+        prompts: [],
+        snippet: '',
+      },
+    ],
+    backups: [],
+  };
+
+  it('имена в порядке листинга, дубликаты между паками и пустые отброшены', () => {
+    expect(packAgentNames(listing)).toEqual(['orchestrator', 'scout', 'reviewer']);
+  });
+
+  it('паки без агентов → пустой список (в app.ts уйдёт в fallback)', () => {
+    expect(packAgentNames({ packs: [], backups: [] })).toEqual([]);
   });
 });
 
@@ -103,8 +157,9 @@ describe('filterFolders: подсказки по подстроке', () => {
 describe('createNewSessionDialog: DOM-контроллер', () => {
   function mount(
     onStart: (cwd: string, agent: string | null) => void = vi.fn<(cwd: string, agent: string | null) => void>(),
+    profiles?: readonly string[],
   ): NewSessionController {
-    const dialog = createNewSessionDialog({ onStart });
+    const dialog = createNewSessionDialog({ onStart }, profiles);
     document.body.append(dialog.element);
     return dialog;
   }
@@ -134,6 +189,23 @@ describe('createNewSessionDialog: DOM-контроллер', () => {
     const select = field(controller, 'select[name="agent"]') as HTMLSelectElement;
     expect([...select.options].map((option) => option.value)).toEqual(['', ...AGENT_PROFILES]);
     expect([...select.options].map((option) => option.textContent)).toContain('по умолчанию');
+  });
+
+  it('живой список параметром: «по умолчанию» + профили из пака', () => {
+    const controller = mount(undefined, ['reviewer', 'coder']);
+    controller.open([]);
+    const select = field(controller, 'select[name="agent"]') as HTMLSelectElement;
+    expect([...select.options].map((option) => option.value)).toEqual(['', 'reviewer', 'coder']);
+    // «по умолчанию» — всегда первый пункт (agent: null, SP-3).
+    expect(select.options[0]!.textContent).toBe('по умолчанию');
+    expect(select.value).toBe('');
+  });
+
+  it('пустой/мусорный параметр → fallback на дефолтную тройку', () => {
+    const controller = mount(undefined, ['  ', '']);
+    controller.open([]);
+    const select = field(controller, 'select[name="agent"]') as HTMLSelectElement;
+    expect([...select.options].map((option) => option.value)).toEqual(['', ...AGENT_PROFILES]);
   });
 
   it('Enter без папки — локальная ошибка «укажите папку», onStart не звался', () => {
@@ -310,6 +382,14 @@ describe('Ctrl+T в каркасе: диалог → новая панель', (
 
     const input = dialog!.querySelector<HTMLInputElement>('input[name="cwd"]')!;
     const select = dialog!.querySelector<HTMLSelectElement>('select[name="agent"]')!;
+    // Живой список из mock-пака (ipc.profilesPack → files/agents): «по
+    // умолчанию» + три профиля экономии, захардкоженной тройки больше нет.
+    expect([...select.options].map((option) => option.value)).toEqual([
+      '',
+      'orchestrator',
+      'scout',
+      'coder',
+    ]);
     input.value = options[0] ?? '/home/u/proj';
     select.value = 'orchestrator';
     dialog!.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));

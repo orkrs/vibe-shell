@@ -922,9 +922,12 @@ button {
 }
 
 /* Хост терминала — `absolute; inset: 0`: у него обязан быть определённый бокс,
-   иначе FitAddon читает `auto`/`0` и молча не делает fit. */
+   иначе FitAddon читает `auto`/`0` и молча не делает fit. Тело всегда grid
+   (1 колонка, в сплите — 2): колонки-обёртки растягиваются на весь бокс. */
 .pane__body {
   position: relative;
+  display: grid;
+  grid-template-columns: 1fr;
   flex: 1 1 auto;
   min-width: 0;
   min-height: 0;
@@ -1853,4 +1856,425 @@ dialog.newsession::backdrop {
 }
 .newsession__submit:active {
   background: var(--brand-active);
+}
+
+/* ═══════════════════════════════════════════════════════════
+   12. Split — один сплит активной панели (шаг 2 MVP §2)
+   ═══════════════════════════════════════════════════════════ */
+
+/* Раскладка панели строится на колонках: `.pane__body` всегда содержит одну
+   или две `.pane__col`, а хост терминала лежит в колоночном боксе
+   (`absolute; inset: 0`) — у FitAddon обязан быть определённый размер (T25).
+   `hidden`-панели не участвуют: `.pane[hidden]` уже гасит весь section. */
+.pane__col {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+}
+
+/* Сплит = 2 равные колонки; зазор 2px показывает фон body — это дивайдер. */
+.pane__body--split {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px;
+  background: var(--line);
+}
+
+/* Кнопка сплита в табстрипе: тот же ритм, что у `.tab`, но без текста. */
+.tabstrip__split {
+  display: inline-flex;
+  align-items: center;
+  margin-left: auto;
+  padding: 0 var(--s2);
+  color: var(--text-3);
+  transition: background var(--t-fast), color var(--t-fast);
+}
+.tabstrip__split:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+.tabstrip__split:active {
+  background: var(--active);
+}
+.tabstrip__split[aria-pressed='true'] {
+  color: var(--text);
+  box-shadow: inset 0 -2px 0 0 var(--brand);
+}
+/* Фокус-ринг виден всегда (доступность §6), не только в :focus-visible. */
+.tabstrip__split:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: -2px;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   11. Goal/Plan — плашка цели, панель плана, советчик (шаг 5e MVP §5e)
+   ═══════════════════════════════════════════════════════════ */
+
+/* Плашка цели — над футером, слева от центра: «Оркестратор предлагает
+   цель: … · бюджет 300k · [Запустить как /goal] [Изменить] [×]».
+   `position: fixed`: у `.app` нет `position: relative`, а grid-строка
+   футера (28px) даёт честную привязку снизу без лишних обёрток. */
+.goalbar {
+  position: fixed;
+  left: 296px;
+  bottom: 36px;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  max-width: min(720px, calc(100vw - 320px));
+  padding: var(--s2) var(--s3);
+  background: var(--bg-2);
+  border: 1px solid var(--line);
+  border-left: 2px solid var(--brand);
+  box-shadow: 0 6px 24px #00000066;
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  color: var(--text-2);
+}
+
+.goalbar__text {
+  margin: 0;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.goalbar__line {
+  color: var(--text);
+  font-weight: 500;
+}
+
+.goalbar__budget {
+  color: var(--brand-yellow);
+  font-variant-numeric: tabular-nums;
+}
+
+.goalbar__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--s1);
+  flex: none;
+}
+
+.goalbar__btn,
+.goalbar__close {
+  border: 1px solid var(--line);
+  background: var(--bg-3);
+  color: var(--text-2);
+  padding: 2px var(--s2);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  transition: background var(--t-fast), color var(--t-fast);
+}
+
+.goalbar__btn:hover,
+.goalbar__close:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+/* Primary — только «Запустить как /goal» (бренд не размазывается). */
+.goalbar__btn--run {
+  background: var(--brand);
+  border-color: var(--brand);
+  color: #fff;
+}
+.goalbar__btn--run:hover {
+  background: var(--brand-hover);
+  color: #fff;
+}
+
+.goalbar__close {
+  padding: 2px var(--s1);
+  border-color: transparent;
+  background: transparent;
+}
+
+/* Inline-редактор [Изменить]: поле + отправка, тот же ритм плашки. */
+.goalbar__editor {
+  display: flex;
+  align-items: center;
+  gap: var(--s1);
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.goalbar__input {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 2px var(--s2);
+  background: var(--bg);
+  border: 1px solid var(--line-strong);
+  color: var(--text);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+}
+
+.goalbar__btn:focus-visible,
+.goalbar__close:focus-visible,
+.goalbar__input:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: -1px;
+}
+
+/* Панель плана — узкая секция справа `.workspace` (как Usage, но рядом
+   с терминалом, а не вместо него). `.workspace` уже `position: relative`. */
+.plan {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  width: 300px;
+  min-width: 220px;
+  max-width: 40%;
+  background: var(--bg-2);
+  border-left: 1px solid var(--line);
+  box-shadow: var(--hl-top);
+}
+
+.plan__head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--s2);
+  padding: var(--s2) var(--s3);
+  border-bottom: 1px solid var(--line);
+}
+
+.plan__title {
+  margin: 0;
+  font-size: var(--fs-head);
+  line-height: var(--lh-head);
+  color: var(--text);
+}
+
+.plan__refresh,
+.plan__close {
+  border: 1px solid var(--line);
+  background: var(--bg-3);
+  color: var(--text-2);
+  padding: 2px var(--s2);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  transition: background var(--t-fast), color var(--t-fast);
+}
+
+.plan__refresh:hover,
+.plan__close:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.plan__close {
+  margin-left: auto;
+  padding: 2px var(--s1);
+  border-color: transparent;
+  background: transparent;
+}
+
+.plan__refresh:focus-visible,
+.plan__close:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: -1px;
+}
+
+/* Прогресс: жёлтый штрих (прогресс — «особый штрих», не текст и не статус). */
+.plan__progress {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  padding: var(--s2) var(--s3);
+}
+
+.plan__progress-fill {
+  display: block;
+  height: 4px;
+  width: 0;
+  background: var(--brand-yellow);
+  transition: width var(--t-fast);
+}
+
+.plan__progress-text {
+  color: var(--text-3);
+  font-size: var(--fs-meta);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.plan__items {
+  margin: 0;
+  padding: 0 var(--s3) var(--s3);
+  list-style: none;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s1);
+}
+
+.plan__item {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s2);
+  color: var(--text-2);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+}
+
+.plan__checkbox {
+  flex: none;
+  color: var(--text-3);
+}
+
+/* Готовый этап: галка зелёная (статус успеха), текст приглушается. */
+.plan__item--done .plan__checkbox {
+  color: var(--st-success-text);
+}
+
+.plan__item--done .plan__item-text {
+  color: var(--text-3);
+  text-decoration: line-through;
+  text-decoration-color: var(--line-strong);
+}
+
+.plan__empty {
+  margin: 0;
+  padding: var(--s3);
+  color: var(--text-3);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+}
+
+/* Советчик — маленькая плашка над статусбаром справа (не блокирует ввод;
+   goalbar слева, они не встречаются). */
+.advisor {
+  position: fixed;
+  right: var(--s3);
+  bottom: 36px;
+  z-index: 29;
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  max-width: min(560px, calc(100vw - 340px));
+  padding: var(--s2) var(--s3);
+  background: var(--bg-2);
+  border: 1px solid var(--line);
+  border-left: 2px solid var(--brand-yellow);
+  box-shadow: 0 6px 24px #00000066;
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  color: var(--text-2);
+}
+
+.advisor__text {
+  margin: 0;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.advisor__btn,
+.advisor__close {
+  border: 1px solid var(--line);
+  background: var(--bg-3);
+  color: var(--text-2);
+  padding: 2px var(--s2);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  white-space: nowrap;
+  transition: background var(--t-fast), color var(--t-fast);
+}
+
+.advisor__btn:hover,
+.advisor__close:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.advisor__btn--action {
+  border-color: var(--brand);
+  color: var(--brand-text);
+}
+
+.advisor__close {
+  padding: 2px var(--s1);
+  border-color: transparent;
+  background: transparent;
+}
+
+.advisor__btn:focus-visible,
+.advisor__close:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: -1px;
+}
+
+/* `[hidden]` обязан побеждать авторский `display: flex` (правило §2). */
+.goalbar[hidden],
+.advisor[hidden],
+.plan[hidden] {
+  display: none;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   13. Empty states — баннер пустых/ошибочных состояний (шаг 6 плана MVP §6)
+   ═══════════════════════════════════════════════════════════ */
+
+/* Полоса на всю ширину рабочей области, над плейсхолдером/панелями:
+   «Нет ~/.vibe», «vibe не найден», «демон упал», «сессия занята»,
+   «сессий нет». Тон — warning: это подсказка «как починить», а не
+   фатальная ошибка (текст всегда читается — доступность §6, не
+   только цвет). */
+.empty-banner {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s1);
+  margin: var(--s2);
+  padding: var(--s2) var(--s3);
+  border: 1px solid var(--st-warning-text);
+  border-radius: 8px;
+  background: var(--st-warning-bg);
+}
+
+/* `[hidden]` обязан побеждать авторский `display: flex` (правило §2). */
+.empty-banner[hidden] {
+  display: none;
+}
+
+.empty-banner__title {
+  margin: 0;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.empty-banner__hint {
+  margin: 0;
+  color: var(--text);
+  opacity: 0.85;
+  font-size: 13px;
+}
+
+/* Кнопка «Повторить»/«Новая сессия»: обычная кнопка на своей строке,
+   чтобы узкий экран не ломал подсказку. */
+.empty-banner__action {
+  align-self: flex-start;
+  margin-top: var(--s1);
+  padding: var(--s1) var(--s2);
+  border: 1px solid var(--brand);
+  border-radius: 6px;
+  background: var(--brand);
+  color: var(--brand-text);
+}
+
+.empty-banner__action:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.empty-banner__action:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
 }

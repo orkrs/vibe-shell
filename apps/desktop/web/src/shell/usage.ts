@@ -5,8 +5,8 @@
  *
  * Структура модуля — как у соседей (`statusbar.ts`, `switcher.ts`):
  *  * чистые функции (`buildUsageReport`, `formatUsageTokens`,
- *    `cacheShareLabel`, `dayLabel`) не знают про DOM и тестируются в
- *    tests/usage.test.ts;
+ *    `cacheShareLabel`, `dayLabel`, `subagentsFullLabel`) не знают про DOM
+ *    и тестируются в tests/usage.test.ts;
  *  * `createUsageScreen` — DOM-контроллер секции в `.workspace`.
  *
  * Правило плана §3: «отсутствующие поля не должны ломать отображение» —
@@ -15,13 +15,26 @@
  * таблице показывается честное «—», а количество таких сессий — отдельной
  * строкой в подвале («N сессий без данных о токенах»).
  *
+ * Честность оркестраторских задач (docs/14, «Разведка замера» п.2):
+ * `tokenUsage` родителя НЕ включает дочерние сессии, поэтому единица
+ * отчёта — КОРЕНЬ со свёрнутыми в него детьми (`identity.parent_session_id`,
+ * прецедент `billable_tokens(root, children)` в самой Vibe;
+ * `meta.json.child_sessions` ненадёжен и не используется):
+ *  * строка таблицы = корень; дети НЕ отдельными строками;
+ *  * `total` строки = токены корня + Σ токенов его детей (null-дети в
+ *    сумму не входят; `null` у строки — только если и у корня, и у всех
+ *    детей `null`);
+ *  * колонка «Субагенты» — сумма детских total («+N t») или честный «—»;
+ *  * суммы по дням и за период — только по корням (с детьми внутри);
+ *  * подвал: «суммы включают токены субагентов».
+ *
  * Экран — НЕ модальный `<dialog>` (это большой экран, а не оверлей):
  * секция живёт в `.workspace`, панели на время прячутся через
  * `element.hidden` тем же способом, каким `app.ts` переключает панели;
  * возврат — кнопка «Назад к сессиям» или Esc.
  */
 
-import type { Tokens, WorkspaceSnapshot } from '../contracts';
+import type { Session, Tokens, WorkspaceSnapshot } from '../contracts';
 
 /** Окно отчёта по умолчанию (план §3: «за 14 дней»). */
 export const USAGE_WINDOW_DAYS = 14;
@@ -97,27 +110,76 @@ function pluralSessions(count: number): string {
   return 'сессий';
 }
 
+/** Русская плюрализация: «1 субагент», «2 субагента», «5 субагентов». */
+function pluralSubagents(count: number): string {
+  const mod10 = count % 10;
+  const mod100 = count % 100;
+  if (mod10 === 1 && mod100 !== 11) return 'субагент';
+  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return 'субагента';
+  return 'субагентов';
+}
+
+/**
+ * Подпись колонки «Субагенты»: `+1.5k t` — сумма детских total, свёрнутых
+ * в строку корня (docs/14 §2). Нет детей или все дети без токенов —
+ * честный «—» (подход null-стойкости из плана §3).
+ */
+export function subagentsTokensLabel(count: number, total: number | null): string {
+  if (count === 0 || total === null) return '—';
+  return `+${formatUsageTokens(total)}`;
+}
+
+/**
+ * Полная подпись для скринридера (компактное «+1.5k t» SR читает
+ * посимвольно — подход `formatUsageTokensFull`): сколько детей свёрнуто
+ * и сколько в них токенов.
+ */
+export function subagentsFullLabel(count: number, total: number | null): string {
+  if (count === 0) return 'субагентов нет';
+  const plural = pluralSubagents(count);
+  if (total === null) return `${count} ${plural} без данных о токенах`;
+  return `${count} ${plural} · ${total} токенов`;
+}
+
 // ---- модель отчёта ---------------------------------------------------------
+
+/**
+ * Guard от NaN/Infinity на границе IPC (риск R-5): `tokens.total` без
+ * проверки — испорченные строки; `null` проходит как «нет данных».
+ */
+function finiteTotal(tokens: Tokens | null): number | null {
+  return tokens !== null && Number.isFinite(tokens.total) ? tokens.total : null;
+}
 
 /** День отчёта: сумма токенов и бар относительно максимального дня. */
 export interface UsageDay {
   /** Локальная полночь дня (ключ группы). */
   dayMs: number;
   label: string;
-  /** Сумма `total` сессий дня с токенами; null-токены сюда не входят. */
+  /** Сумма `total` КОРНЕЙ дня (с детьми внутри); null-корни не входят. */
   total: number;
-  /** Сессий в дне (включая сессии без токенов). */
+  /** Корневых сессий в дне (дети свёрнуты в родителей — не считаются). */
   sessions: number;
   /** Ширина бара в % от максимального дня (максимальный день = 100). */
   barPercent: number;
 }
 
+/** Свёрнутые в строку корня дочерние сессии (docs/14 §2). */
+export interface UsageSubagents {
+  /** Сколько детей свёрнуто (`identity.parent_session_id === sessionId`). */
+  count: number;
+  /** Σ детских total; null-дети не входят; `null` — у всех детей нет токенов. */
+  total: number | null;
+  /** Компактная подпись колонки: `+1.5k t` или «—». */
+  label: string;
+}
+
 /** Строка таблицы: всё готовое для отрисовки, без DOM. */
 export interface UsageSessionRow {
   sessionId: string;
-  /** День сессии (полночь по `updated_at_ms`) — сортировка и группировка. */
+  /** День сессии (полночь по `updated_at_ms` КОРНЯ) — сортировка и группировка. */
   dayMs: number;
-  /** `display_name`. */
+  /** `display_name` корня. */
   name: string;
   /** Папка (имя проекта). */
   project: string;
@@ -125,9 +187,14 @@ export interface UsageSessionRow {
   agent: string;
   /** Модель: `meta.active_model ?? '—'`. */
   model: string;
-  /** `tokens.total` или `null` (нет данных); в суммы не входит. */
+  /**
+   * Токены корня + Σ детских total (null-дети не входят); `null` — нет
+   * данных ни у корня, ни у всех детей; в суммы не входит.
+   */
   total: number | null;
   tokensLabel: string;
+  /** Дети, свёрнутые в эту строку (docs/14 §2). */
+  subagents: UsageSubagents;
   cacheLabel: string;
   updatedAtMs: number;
 }
@@ -136,7 +203,7 @@ export interface UsageSessionRow {
 export interface UsageReport {
   windowDays: number;
   periodStartMs: number;
-  /** Сумма токенов за период (только сессии с токенами). */
+  /** Сумма токенов за период (только КОРНИ с детьми внутри). */
   periodTotal: number;
   /** Самый «дорогой» день периода (для `aria-valuemax` и баров). */
   maxDayTotal: number;
@@ -150,9 +217,13 @@ export interface UsageReport {
 
 /**
  * Собирает отчёт за `windowDays` (по умолчанию 14). Чистая: снимок не
- * мутируется, `now` инжектится — тесты живут без часов. Сессия попадает в
- * отчёт по `updated_at_ms >= periodStartMs`; `tokens === null` не роняет
- * суммы (план §3): такая сессия идёт в таблицу с «—» и в `missingTokens`.
+ * мутируется, `now` инжектится — тесты живут без часов. Единица отчёта —
+ * КОРЕНЬ (docs/14 §2): дети сворачиваются в строку родителя через
+ * `identity.parent_session_id` и отдельными строками не бывают; окно
+ * фильтрует корни по `updated_at_ms` (ребёнок корня в окне всё равно
+ * сворачивается в него; ребёнок корня ЗА окном — не попадает никуда:
+ * суммы считаются только по корням). `tokens === null` не роняет суммы
+ * (план §3): такой корень идёт в таблицу с «—» и в `missingTokens`.
  */
 export function buildUsageReport(
   snapshot: WorkspaceSnapshot,
@@ -162,17 +233,40 @@ export function buildUsageReport(
   const periodStartMs = usageWindowStartMs(nowMs, windowDays);
   const projectNames = new Map(snapshot.projects.map((project) => [project.id, project.name]));
 
+  // Дети по `identity.parent_session_id` (docs/14 §2: `meta.json.child_sessions`
+  // ненадёжен — `[]` при живых детях; здесь ему не доверяем).
+  const childrenByParent = new Map<string, Session[]>();
+  for (const session of snapshot.sessions) {
+    const parent = session.identity.parent_session_id;
+    if (parent === null) continue;
+    const siblings = childrenByParent.get(parent);
+    if (siblings === undefined) childrenByParent.set(parent, [session]);
+    else siblings.push(session);
+  }
+
   const rows: UsageSessionRow[] = [];
   const dayTotals = new Map<number, number>();
   const dayCounts = new Map<number, number>();
   let missingTokens = 0;
 
   for (const session of snapshot.sessions) {
+    // Дети — не строки: их токены сворачиваются в строку родителя ниже.
+    if (session.identity.parent_session_id !== null) continue;
     if (session.updated_at_ms < periodStartMs) continue;
     const dayMs = startOfDayMs(session.updated_at_ms);
+    const children = childrenByParent.get(session.id) ?? [];
+
     // Guard от NaN/Infinity на границе IPC (риск R-5) — как tokenValue в статусбаре.
+    const ownTotal = finiteTotal(session.tokens);
+    let subagentsTotal: number | null = null;
+    for (const child of children) {
+      const childTotal = finiteTotal(child.tokens);
+      if (childTotal !== null) subagentsTotal = (subagentsTotal ?? 0) + childTotal;
+    }
+    // null у строки — только если нет данных ни у корня, ни у всех детей.
     const total =
-      session.tokens !== null && Number.isFinite(session.tokens.total) ? session.tokens.total : null;
+      ownTotal === null && subagentsTotal === null ? null : (ownTotal ?? 0) + (subagentsTotal ?? 0);
+
     if (total === null) {
       missingTokens += 1;
     } else {
@@ -188,6 +282,11 @@ export function buildUsageReport(
       model: (session.meta.active_model ?? '').trim() || '—',
       total,
       tokensLabel: formatUsageTokens(total),
+      subagents: {
+        count: children.length,
+        total: subagentsTotal,
+        label: subagentsTokensLabel(children.length, subagentsTotal),
+      },
       cacheLabel: cacheShareLabel(session.tokens),
       updatedAtMs: session.updated_at_ms,
     });
@@ -300,10 +399,15 @@ export function createUsageScreen(handlers: UsageHandlers): UsageController {
   );
   empty.dataset['testid'] = 'usage-empty';
 
+  // Подпись честности (docs/14 §2): суммы сворачивают корень+детей, без
+  // неё оркестраторская задача выглядела бы дешевле, чем есть.
+  const note = el('p', 'usage__note', 'суммы включают токены субагентов');
+  note.dataset['testid'] = 'usage-note';
+
   const missing = el('p', 'usage__missing');
   missing.dataset['testid'] = 'usage-missing';
 
-  section.append(head, daysList, tableWrap, empty, missing);
+  section.append(head, daysList, tableWrap, empty, note, missing);
 
   /** Бары по дням: ширина в % от максимума, максимальный день = 100%. */
   const renderDays = (report: UsageReport): void => {
@@ -348,15 +452,20 @@ export function createUsageScreen(handlers: UsageHandlers): UsageController {
       return;
     }
     const table = el('table', 'usage__table');
-    const caption = el('caption', 'usage__caption', 'Токены по сессиям за последние 14 дней');
+    const caption = el(
+      'caption',
+      'usage__caption',
+      'Токены по корневым сессиям за последние 14 дней (субагенты свёрнуты в строку корня)',
+    );
     const thead = el('thead');
     const headRow = el('tr');
     const columns: ReadonlyArray<readonly [string, string]> = [
-      ['Сессия', 'имя сессии (display_name)'],
+      ['Сессия', 'имя корневой сессии (display_name); дети — не отдельные строки'],
       ['Папка', 'проект сессии'],
       ['Профиль', 'профиль агента (meta.agent_name) — сравнение экономии «с профилем» и «без», план §3/§4'],
       ['Модель', 'активная модель (meta.active_model)'],
-      ['Токены', 'всего токенов за сессию; «—» — данных нет (docs/08 §1)'],
+      ['Токены', 'корень + Σ его субагентов; «—» — данных нет (docs/08 §1)'],
+      ['Субагенты', 'дети (identity.parent_session_id) свёрнуты в родителя: «+N t» — сумма их total; «—» — детей нет или без данных (docs/14 §2)'],
       ['Кэш', 'доля кэшированных: cached_input / total'],
     ];
     for (const [label, hint] of columns) {
@@ -375,15 +484,26 @@ export function createUsageScreen(handlers: UsageHandlers): UsageController {
       name.scope = 'row';
       name.title = `обновлена ${new Date(row.updatedAtMs).toLocaleString('ru-RU')}`;
       // Ячейка токенов: видно компактное «1.5k t», скринридер слышит
-      // полное число (как tokensNode в tree.ts — D12, docs/13 §2.1).
+      // полное число (как tokensNode в tree.ts — D12, docs/13 §2.1);
+      // total строки уже включает детей (docs/14 §2).
       const tokensCell = el('td', 'usage__cell usage__num', row.tokensLabel);
       tokensCell.setAttribute('aria-label', formatUsageTokensFull(row.total));
+      tokensCell.title = `всего с субагентами: ${formatUsageTokensFull(row.total)}`;
+      // Свёрнутые дети: компактное «+1.5k t», скринридер слышит, сколько
+      // детей и сколько в них токенов (полный вариант — как в токенах).
+      const subagentsCell = el('td', 'usage__cell usage__num', row.subagents.label);
+      subagentsCell.setAttribute(
+        'aria-label',
+        subagentsFullLabel(row.subagents.count, row.subagents.total),
+      );
+      subagentsCell.title = subagentsFullLabel(row.subagents.count, row.subagents.total);
       tr.append(
         name,
         el('td', 'usage__cell', row.project),
         el('td', 'usage__cell usage__cell--agent', row.agent),
         el('td', 'usage__cell usage__cell--model', row.model),
         tokensCell,
+        subagentsCell,
         el('td', 'usage__cell usage__num', row.cacheLabel),
       );
       tbody.appendChild(tr);
@@ -402,6 +522,8 @@ export function createUsageScreen(handlers: UsageHandlers): UsageController {
       `${report.sessions.length} ${pluralSessions(report.sessions.length)}`;
     renderDays(report);
     renderTable(report);
+    // Подпись честности видна вместе с данными; пустой период её прячет.
+    note.hidden = report.sessions.length === 0;
     if (report.missingTokens > 0) {
       // «н/д» — отдельной строкой в подвале: null-токены в суммы не входят.
       missing.textContent =
