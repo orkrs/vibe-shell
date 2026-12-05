@@ -7,3 +7,4 @@ apps/desktop/web/dist
 # локальные env-файлы (оставляем только .env.mock для dev:mock)
 .env*.local
 *.pem
+__pycache__/
