@@ -9,10 +9,16 @@
 #      enabled_tools|disabled_tools ≤ 128, permission ∈ always|ask|never,
 #      имена инструментов из списка builtin-инструментов
 #      (список снят с живого дампа `vibe config schema`);
+#      оверрайды конфига в файле агента (system_prompt_id, enabled_skills,
+#      disabled_skills, auto_compact_threshold, compaction_model — ключи
+#      подтверждены исходниками Vibe 3.2.1, _AGENT_KEYS), при
+#      system_prompt_id — существование prompts/<id>.md в том же паке;
+#      запрет гасить агентов пака через disabled_*;
 #   3  сниппеты (packs/*/config-snippet.toml): только разрешённые ключи
 #      (проверены по живому дампу `vibe config schema`), явный запрет
 #      experimental_target_runtime и отключения субагентов/MCP/хуков,
-#      имена в disabled_tools — валидные имена инструментов;
+#      имена в disabled_tools — валидные имена инструментов,
+#      запрет гасить агентов пака через disabled_*;
 #   4  README.md существует в каждом паке.
 #
 # Коды выхода: 0 — все пункты OK, 1 — есть FAIL.
@@ -105,6 +111,20 @@ SNIPPET_TOP_FORBIDDEN = {
 AGENT_TOP_ALLOWED = {
     "schema_version", "agent_type", "display_name", "description", "safety",
     "active_model", "instructions", "enabled_tools", "disabled_tools", "tools",
+    # Оверрайды конфига в файле агента: подтверждены исходниками Vibe 3.2.1
+    # (_AGENT_KEYS в vibe/core/agents/models.py) и живым дампом схемы.
+    "system_prompt_id", "enabled_skills", "disabled_skills",
+    "auto_compact_threshold", "compaction_model",
+}
+
+# Ключи модели (compaction_model и models.<alias>): ровно properties.ModelConfig
+# из живого дампа `vibe config schema`; name/provider/alias обязательны.
+MODEL_KEYS_REQUIRED = ("name", "provider", "alias")
+MODEL_KEYS_ALLOWED = {
+    "name", "provider", "alias", "display_name", "temperature", "top_p",
+    "max_output_tokens", "input_price", "output_price", "cached_input_price",
+    "thinking", "thinking_levels", "supports_images", "max_context_length",
+    "auto_compact_threshold", "requires",
 }
 
 
@@ -121,8 +141,111 @@ def check_tool_names(where, names):
     return all_ok
 
 
+def check_skills_list(where, names):
+    """Проверяет, что список скиллов/агентов — список непустых строк.
+
+    Vibe принимает в enabled_skills/disabled_skills имена и glob-паттерны,
+    так что ограничиваемся типом; имена инструментов тут неуместны.
+    """
+    if not isinstance(names, list) or not all(
+        isinstance(name, str) and name for name in names
+    ):
+        fail(f"{where}: должен быть списком непустых строк")
+        return False
+    return True
+
+
+def check_compaction_model(where, model):
+    """Проверяет описание модели (compaction_model) по форме ModelConfig.
+
+    По живому дампу `vibe config schema` это таблица с обязательными
+    name/provider/alias, а не строка-алиас.
+    """
+    if not isinstance(model, dict):
+        fail(f"{where}: должен быть таблицей (name/provider/alias обязательны), "
+             f"получено: {model!r}")
+        return False
+    all_ok = True
+    for key in MODEL_KEYS_REQUIRED:
+        value = model.get(key)
+        if not isinstance(value, str) or not value:
+            fail(f"{where}: {key} должен быть непустой строкой")
+            all_ok = False
+    extra = set(model) - MODEL_KEYS_ALLOWED
+    if extra:
+        fail(f"{where}: ключи вне ModelConfig (живой дамп `vibe config schema`): "
+             f"{sorted(extra)}")
+        all_ok = False
+    act = model.get("auto_compact_threshold")
+    if act is not None and (not isinstance(act, int) or isinstance(act, bool)
+                            or act <= 0):
+        fail(f"{where}: auto_compact_threshold должен быть положительным целым "
+             f"(0 запрещён самим Vibe), получено: {act!r}")
+        all_ok = False
+    return all_ok
+
+
+def check_prompt_id(where, prompt_id, pack_dir):
+    """Проверяет system_prompt_id: голое имя файла + существование промпта.
+
+    Vibe читает ~/.vibe/prompts/<id>.md (или .vibe/prompts/ проекта);
+    в паке файл-промпт обязан лежать рядом, иначе установка разведёт
+    system_prompt_id с несуществующим файлом. Имя — bare filename,
+    как требует _validate_prompt_id в vibe/core/prompts.
+    """
+    if (not isinstance(prompt_id, str) or not prompt_id
+            or prompt_id in {".", ".."} or "/" in prompt_id
+            or "\\" in prompt_id):
+        fail(f"{where}: system_prompt_id должен быть именем файла без "
+             f"разделителей путей, получено: {prompt_id!r}")
+        return False
+    prompt_path = pack_dir / "prompts" / f"{prompt_id}.md"
+    if not prompt_path.is_file():
+        fail(f"{where}: system_prompt_id={prompt_id!r} указывает на "
+             f"prompts/{prompt_id}.md, которого нет в паке")
+        return False
+    if prompt_path.stat().st_size == 0:
+        fail(f"{where}: prompts/{prompt_id}.md пуст — пустая база системного "
+             f"промпта лишит оркестратора инструкций")
+        return False
+    ok(f"{where}: system_prompt_id={prompt_id!r} → prompts/{prompt_id}.md "
+       f"существует")
+    return True
+
+
+def check_disabled_gagging(where, data, forbidden):
+    """Запрет гасить собственных агентов пака в disabled_*.
+
+    disabled_agents/disabled_skills/disabled_plugins, называющие агентов
+    этого же пака, ломают работу профиля изнутри — оркестратор,
+    выключивший собственного скаута, бессмыслен.
+    """
+    all_ok = True
+    for key in ("disabled_agents", "disabled_skills", "disabled_plugins"):
+        names = data.get(key)
+        if names is None:
+            continue
+        if not isinstance(names, list):
+            fail(f"{where}: {key} должен быть списком")
+            all_ok = False
+            continue
+        gagged = sorted(set(names) & forbidden)
+        if gagged:
+            fail(f"{where}: {key} гасит собственных агентов пака: {gagged}")
+            all_ok = False
+    return all_ok
+
+
 for pack in packs:
     pack_dir = packs_root / pack
+
+    # Имена агентов пака: их нельзя гасить в disabled_* (ни в сниппете,
+    # ни в toml агентов). Поверх явного списка из пака оставляем исторический
+    # набор «default», чтобы прежние негативные кейсы продолжали валить проверку.
+    pack_agent_names = {
+        p.stem for p in (pack_dir / "agents").glob("*.toml")
+    } if (pack_dir / "agents").is_dir() else set()
+    forbidden_agent_names = pack_agent_names | {"orchestrator", "scout", "coder"}
 
     # --- 4. README обязателен ----------------------------------------------------
     if (pack_dir / "README.md").is_file():
@@ -169,6 +292,30 @@ for pack in packs:
             am = data.get("active_model")
             if am is not None and (not isinstance(am, str) or not am):
                 fail(f"[{pack}] {rel}: active_model должен быть непустой строкой")
+            # --- 2b. Оверрайды конфига в файле агента ------------------------------
+            spi = data.get("system_prompt_id")
+            if spi is not None:
+                check_prompt_id(f"[{pack}] {rel}", spi, pack_dir)
+            for key in ("enabled_skills", "disabled_skills"):
+                skills = data.get(key)
+                if skills is not None:
+                    if check_skills_list(f"[{pack}] {rel}: {key}", skills):
+                        ok(f"[{pack}] {rel}: {key} ({len(skills)} шт.)")
+            act = data.get("auto_compact_threshold")
+            if act is not None:
+                if not isinstance(act, int) or isinstance(act, bool) or act <= 0:
+                    fail(f"[{pack}] {rel}: auto_compact_threshold должен быть "
+                         f"положительным целым (0 запрещён самим Vibe), "
+                         f"получено: {act!r}")
+                else:
+                    ok(f"[{pack}] {rel}: auto_compact_threshold = {act}")
+            cm = data.get("compaction_model")
+            if cm is not None:
+                if check_compaction_model(f"[{pack}] {rel}: compaction_model", cm):
+                    ok(f"[{pack}] {rel}: compaction_model "
+                       f"({cm.get('alias')!r})")
+            # Запрет гасить собственных агентов пака изнутри профиля.
+            check_disabled_gagging(f"[{pack}] {rel}", data, forbidden_agent_names)
             for key in ("enabled_tools", "disabled_tools"):
                 tools = data.get(key)
                 if tools is None:
@@ -209,18 +356,20 @@ for pack in packs:
                     fail(f"[{pack}] {rel}: disabled_tools должен быть списком ≤ 128 имён")
                 elif check_tool_names(f"[{pack}] {rel}: disabled_tools", dt):
                     ok(f"[{pack}] {rel}: disabled_tools ({len(dt)} шт., все builtin)")
+            # Запрет гасить собственных агентов пака (см. check_disabled_gagging).
+            check_disabled_gagging(f"[{pack}] {rel}", data, forbidden_agent_names)
             for key in ("disabled_agents", "disabled_skills", "disabled_plugins"):
                 lst = data.get(key)
                 if lst is None:
                     continue
                 if not isinstance(lst, list):
                     fail(f"[{pack}] {rel}: {key} должен быть списком")
-                elif set(lst) & {"orchestrator", "scout", "coder"}:
-                    fail(f"[{pack}] {rel}: {key} гасит собственных агентов пака: "
-                         f"{sorted(set(lst) & {'orchestrator', 'scout', 'coder'})}")
             cm = data.get("compaction_model")
-            if cm is not None and (not isinstance(cm, str) or not cm):
-                fail(f"[{pack}] {rel}: compaction_model должен быть непустой строкой")
+            if cm is not None:
+                # По живому дампу `vibe config schema` compaction_model —
+                # таблица ModelConfig (name/provider/alias), не строка-алиас.
+                if check_compaction_model(f"[{pack}] {rel}: compaction_model", cm):
+                    ok(f"[{pack}] {rel}: compaction_model ({cm.get('alias')!r})")
             if "enable_otel" in data and not isinstance(data["enable_otel"], bool):
                 fail(f"[{pack}] {rel}: enable_otel должен быть bool")
             oe = data.get("otel_endpoint")
