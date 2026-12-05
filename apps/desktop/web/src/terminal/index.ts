@@ -12,5 +12,7 @@ export { TerminalView, afterLayout } from './view';
 export type { HostObserver, TerminalFit, TerminalLike, TerminalViewOptions } from './view';
 export { restoreSnapshot } from './restore';
 export type { RestoreResult } from './restore';
+export { resolveCopyPasteAction } from './copypaste';
+export type { CopyPasteAction, CopyPasteKeyEvent } from './copypaste';
 export { createXterm } from './xterm';
 export type { XtermHandle, XtermOptions } from './xterm';
