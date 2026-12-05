@@ -36,8 +36,13 @@ jobs:
         run: python3 -m py_compile scripts/lib/*.py
       - name: fixtures check
         run: ./scripts/check-fixtures.sh
-      - name: contracts gate (source-level, без node_modules)
-        run: node scripts/check-contracts.mjs
+      - name: packs check
+        run: ./scripts/check-packs.sh
+      - name: install.sh dry-run
+        run: ./scripts/install.sh --dry-run
+      # Контракт-гейт гоняет job web (npm run check:contracts после npm ci):
+      # scripts/check-contracts.mjs — обёртка над web-скриптом, которому нужен
+      # пакет typescript, «source-level без node_modules» не работает.
 
   web:
     name: web (contracts, typecheck, vitest)
