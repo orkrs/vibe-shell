@@ -16,6 +16,16 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev libglib2.0-dev \
             libssl-dev libxdo-dev libayatana-appindicator3-dev librsvg2-dev
+      # Контракт-тест vs-app требует собранный frontendDist (../web/dist).
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: apps/desktop/web/package-lock.json
+      - name: Сборка фронта (frontendDist для контракта)
+        run: |
+          npm --prefix apps/desktop/web ci
+          npm --prefix apps/desktop/web run build
       - uses: dtolnay/rust-toolchain@1.100.0
         with:
           components: rustfmt, clippy
