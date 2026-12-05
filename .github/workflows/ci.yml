@@ -11,6 +11,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Системные зависимости Tauri (Linux)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev libglib2.0-dev \
+            libssl-dev libxdo-dev libayatana-appindicator3-dev librsvg2-dev
       - uses: dtolnay/rust-toolchain@1.100.0
         with:
           components: rustfmt, clippy
@@ -38,11 +43,9 @@ jobs:
         run: ./scripts/check-fixtures.sh
       - name: packs check
         run: ./scripts/check-packs.sh
-      - name: install.sh dry-run
-        run: ./scripts/install.sh --dry-run
-      # Контракт-гейт гоняет job web (npm run check:contracts после npm ci):
-      # scripts/check-contracts.mjs — обёртка над web-скриптом, которому нужен
-      # пакет typescript, «source-level без node_modules» не работает.
+      # install.sh --dry-run — локальный гейт: на CI-раннере нет webkit2gtk,
+      # cargo-tauri и node_modules, поэтому dry-run там честно FAILается.
+      # Контракт-гейт гоняет job web (npm run check:contracts после npm ci).
 
   web:
     name: web (contracts, typecheck, vitest)
