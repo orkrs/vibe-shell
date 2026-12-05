@@ -7,7 +7,8 @@
  *
  * Опции намеренно минимальны: TUI vibe сам управляет alt-screen, bracketed
  * paste и мышью (факт §3), поэтому `macOptionIsMeta`/кастомные наборы клавиш не
- * переопределяются.
+ * переопределяются. Цвета терминала (тема + ANSI-16) и моно-шрифт берутся из
+ * CSS-переменных `styles.css` — см. {@link xtermTheme} ниже.
  *
  * **Про WebGL и копипаст (шаг 1 MVP, docs/14 §1).** После `open()` сюда
  * поднимается `@xterm/addon-webgl` 0.19.0 (единственная версия, собранная без
@@ -71,15 +72,85 @@ export function hostSize(host: HTMLElement): TerminalSize {
   return { rows: Math.floor(rect.height), cols: Math.floor(rect.width) };
 }
 
+/**
+ * Тема терминала из CSS-переменных `styles.css` (`--term-bg/--term-fg`,
+ * `--ansi-0..15`, `--font-mono`): единый источник истины — палитра живёт в CSS,
+ * здесь только сборка. `--ansi-*` определены на `:root` и НЕ переопределяются
+ * светлой темой (терминалы всегда тёмные), поэтому переключение темы
+ * (`theme.ts` меняет `data-theme` без reload) НЕ требует пересоздания
+ * терминала: его тема не зависит от темы документа.
+ */
+function xtermTheme(): {
+  background: string;
+  foreground: string;
+  cursor: string;
+  cursorAccent: string;
+  selectionBackground: string;
+  black: string;
+  red: string;
+  green: string;
+  yellow: string;
+  blue: string;
+  magenta: string;
+  cyan: string;
+  white: string;
+  brightBlack: string;
+  brightRed: string;
+  brightGreen: string;
+  brightYellow: string;
+  brightBlue: string;
+  brightMagenta: string;
+  brightCyan: string;
+  brightWhite: string;
+} {
+  const style =
+    typeof document === 'undefined' ? null : getComputedStyle(document.documentElement);
+  const cssVar = (name: string, fallback: string): string => {
+    const value = style === null ? '' : style.getPropertyValue(name).trim();
+    return value.length > 0 ? value : fallback;
+  };
+  const bg = cssVar('--term-bg', '#0a0c10');
+  const fg = cssVar('--term-fg', '#e8ecf3');
+  return {
+    background: bg,
+    foreground: fg,
+    cursor: fg,
+    cursorAccent: bg,
+    selectionBackground: cssVar('--term-selection', '#4fd1d940'),
+    black: cssVar('--ansi-0', '#717b8a'),
+    red: cssVar('--ansi-1', '#ff6e67'),
+    green: cssVar('--ansi-2', '#4cd964'),
+    yellow: cssVar('--ansi-3', '#f2c14e'),
+    blue: cssVar('--ansi-4', '#6cb8ff'),
+    magenta: cssVar('--ansi-5', '#e48aff'),
+    cyan: cssVar('--ansi-6', '#4fd1d9'),
+    white: cssVar('--ansi-7', '#c9d1dc'),
+    brightBlack: cssVar('--ansi-8', '#98a1b0'),
+    brightRed: cssVar('--ansi-9', '#ff8580'),
+    brightGreen: cssVar('--ansi-10', '#52e07c'),
+    brightYellow: cssVar('--ansi-11', '#ffe066'),
+    brightBlue: cssVar('--ansi-12', '#9ccbff'),
+    brightMagenta: cssVar('--ansi-13', '#f0a6ff'),
+    brightCyan: cssVar('--ansi-14', '#7fe3ea'),
+    brightWhite: cssVar('--ansi-15', '#f2f5fa'),
+  };
+}
+
 /** Создаёт xterm в `host` и возвращает ручки для {@link TerminalView}. */
 export function createXterm(host: HTMLElement, options: XtermOptions = {}): XtermHandle {
   const terminal = new Terminal({
     convertEol: false,
     cursorBlink: true,
     fontSize: options.fontSize ?? 13,
-    fontFamily: options.fontFamily ?? 'ui-monospace, "JetBrains Mono", Menlo, Consolas, monospace',
+    fontFamily:
+      options.fontFamily ??
+      // Моно-семейство из токенов: первым — JetBrains Mono, дальше системные.
+      "'JetBrains Mono', 'IBM Plex Mono', ui-monospace, 'SF Mono', Consolas, monospace",
+    // 1.46: при 13px строка ровно 19px — fit считает целые строки без сдвигов.
+    lineHeight: 1.46,
     scrollback: options.scrollback ?? 5_000,
     allowProposedApi: false,
+    theme: xtermTheme(),
   });
   const fitAddon = new FitAddon();
   const serializeAddon = new SerializeAddon();

@@ -34,7 +34,6 @@ import {
   type TerminalLike,
 } from '../terminal';
 import {
-  appsIcon,
   brandLogo,
   clockIcon,
   contextIcon,
@@ -174,23 +173,22 @@ export async function startApp(root: HTMLElement, ipc: VsIpc, options: AppOption
   searchLabel.append(searchIconWrap, searchInput, el('kbd', 'kbd search__kbd', 'Mod+F'));
   searchRow.appendChild(searchLabel);
 
-  // Разделы приложения: в макете это отдельные экраны (design/prototype/scheduled.html).
-  // В v0.1 экранов нет, поэтому клик отвечает честной ошибкой, а не молчанием.
-  const navItems: Array<{ label: string; icon: () => SVGElement; note: string }> = [
-    { label: 'Приложения', icon: appsIcon, note: 'раздел «приложения» появится в v0.2' },
-    { label: 'Контекст', icon: contextIcon, note: 'раздел «контекст» появится в v0.2' },
-    { label: 'Расписание', icon: clockIcon, note: 'раздел «расписание» (cron) появится в v0.2' },
+  // Разделы приложения: Usage и Profiles появятся после v0.1 — до тех пор это
+  // честные заглушки: aria-disabled + бейдж «скоро», без клика-обманки.
+  const navItems: Array<{ label: string; icon: () => SVGElement }> = [
+    { label: 'Usage', icon: clockIcon },
+    { label: 'Profiles', icon: contextIcon },
   ];
   const nav = el('nav', 'nav');
   nav.setAttribute('aria-label', 'Разделы');
   for (const item of navItems) {
     const button = el('button', 'nav__item');
     button.type = 'button';
-    button.title = item.note;
+    button.setAttribute('aria-disabled', 'true');
     const iconWrap = el('span', 'nav__icon');
     iconWrap.setAttribute('aria-hidden', 'true');
     iconWrap.appendChild(item.icon());
-    button.append(iconWrap, el('span', 'nav__label', item.label));
+    button.append(iconWrap, el('span', 'nav__label', item.label), el('span', 'nav__soon', 'скоро'));
     nav.appendChild(button);
   }
 

@@ -6,9 +6,14 @@
  *  * цвета — только токены ниже (значения сняты с живого CSS mistral.ai, research/01);
  *  * тени запрещены, кроме палитры/тостов; границы — hairline через box-shadow;
  *  * вес шрифта <= 500 (700 в бренде не используется);
- *  * терминал — всегда #101013 (`--bg-invert`) в обеих темах;
+ *  * терминал — всегда #0A0C10 (`--bg-invert`, `--term-bg`) в обеих темах;
  *  * статус различается формой + цветом + текстом (не только цветом);
  *  * focus-visible обязателен, есть fallback для `forced-colors`.
+ *
+ * Бренд — Mistral AI: акцент #FA500F (выбор/фокус/primary), жёлтый #FFD800 —
+ * только особые штрихи (логотип-точка, пин), не для текста. Контрасты WCAG
+ * проверены: акцент ≥3:1 на фоне, текст на акцентной кнопке ≥4.5:1,
+ * текстовая рампа ≥6:1 на `--bg`, ANSI-16 ≥4.5:1 на фоне терминала.
  *
  * Тёмная тема — дефолт (`data-theme="dark"` ставит theme.ts), светлая включается
  * переключателем в шапке; `prefers-color-scheme` учитывается только когда
@@ -22,42 +27,42 @@
 :root {
   color-scheme: dark;
 
-  /* — Бренд — */
-  --brand: #ff5229;
-  --brand-strong: #fa500f;
-  --brand-medium: #ff8204;
-  --brand-amber: #ffaf01;
-  --brand-deep: #e61300;
-  --brand-contrast: #c4001d;
-  --brand-text: #ff5229;
+  /* — Бренд (Mistral AI): оранжевый — только выбор/фокус/primary-кнопка.
+     Жёлтый #FFD800 — особые штрихи (пин, логотип-точка, прогресс), не текст. — */
+  --brand: #fa500f;
+  --brand-hover: #ff7a33;
+  --brand-active: #d9430d;
+  --brand-text: #fa500f;
+  --brand-yellow: #ffd800;
 
-  /* — Фоны — */
-  --bg: #101013;
-  --bg-2: #1a1a1e;
-  --bg-3: #27272b;
-  --bg-invert: #101013;
+  /* — Фоны: база #0A0C10, как у терминала (единый «холст» тёмной темы) — */
+  --bg: #0a0c10;
+  --bg-2: #12151b;
+  --bg-3: #1b1f27;
+  --bg-invert: #0a0c10;
 
-  /* — Текст — */
-  --text: #fafaf4;
-  --text-2: #f2f1e8;
-  --text-3: #ccccd1;
+  /* — Текстовая рампа: ≥6:1 на --bg, иерархия primary/secondary/tertiary — */
+  --text: #e8ecf3;
+  --text-2: #b4bccb;
+  --text-3: #8d97aa;
   --text-muted: #a1a1aa;
-  --text-invert: #fafaf4;
+  --text-invert: #e8ecf3;
 
   /* — Линии — */
-  --line: #27272b;
-  --line-strong: #474754;
+  --line: #22262e;
+  --line-strong: #454c59;
 
-  /* — Статусы — */
-  --st-running: #ffaf01;
-  --st-running-bg: #ffaf011a;
-  --st-running-marker: #ffaf01;
-  --st-blocked: #ff6529;
-  --st-blocked-bg: #ff52291a;
-  --st-question: #ffb060;
-  --st-question-bg: #ff82041a;
-  --st-failed: #ff6660;
-  --st-failed-bg: #ff1a3c1a;
+  /* — Статусы: running → cyan, waiting/blocked/question → amber, failed → red.
+     Акцент #FA500F статусам не принадлежит — только выбор/фокус/primary. — */
+  --st-running: #4fd1d9;
+  --st-running-bg: #4fd1d91a;
+  --st-running-marker: #4fd1d9;
+  --st-blocked: #f2c14e;
+  --st-blocked-bg: #f2c14e1a;
+  --st-question: #f2c14e;
+  --st-question-bg: #f2c14e1a;
+  --st-failed: #ff7070;
+  --st-failed-bg: #ff70701a;
   --st-exited: #a1a1aa;
   --st-exited-bg: #a1a1aa1a;
   --st-idle: #6d6d78;
@@ -65,22 +70,25 @@
 
   --st-success-text: #58c48f;
   --st-success-bg: #58c48f1a;
-  --st-warning-text: #ffdd73;
-  --st-warning-bg: #ffdd731a;
-  --st-danger-text: #ff6660;
-  --st-danger-bg: #ff1a3c1a;
+  --st-warning-text: #f2c14e;
+  --st-warning-bg: #f2c14e1a;
+  --st-danger-text: #ff7070;
+  --st-danger-bg: #ff70701a;
   --st-info-text: #6cb8ff;
   --st-info-bg: #6cb8ff1a;
 
-  /* — Призрачные заливки — */
+  /* — Призрачные заливки (неинтерактивные: бейджи, режим) — */
   --ghost-1: #f9f9fb0d;
   --ghost-2: #f9f9fb1a;
+  /* — Состояния интерактива: hover/pressed всех кликабельных элементов — */
+  --hover: #ffffff0a;
+  --active: #ffffff14;
 
-  /* — Кнопки — */
-  --btn-primary-bg: #f9f9fa;
-  --btn-primary-fg: #101013;
-  --btn-secondary-bg: #27272b;
-  --btn-secondary-fg: #fafaf4;
+  /* — Кнопки: primary — акцент бренда с тёмным текстом (5.7:1) — */
+  --btn-primary-bg: #fa500f;
+  --btn-primary-fg: #1a0a04;
+  --btn-secondary-bg: #1b1f27;
+  --btn-secondary-fg: #e8ecf3;
 
   /* — Шрифты: без CDN, только то, что есть в системе — */
   --font-ui: 'Inter', 'Manrope', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
@@ -99,19 +107,19 @@
   --fs-badge: 11px;
   --lh-badge: 16px;
 
-  /* — Отступы, кратны 4 — */
+  /* — Отступы, кратны 4; s5 приведён к 8-сетке (24px, совпадает с s6) — */
   --s1: 4px;
   --s2: 8px;
   --s3: 12px;
   --s4: 16px;
-  --s5: 20px;
+  --s5: 24px;
   --s6: 24px;
   --s8: 32px;
 
   /* — Радиусы — */
   --r-xs: 2px;
   --r-sm: 4px;
-  --r-md: 6px;
+  --r-md: 8px;
   --r-lg: 8px;
 
   /* — Hairline вместо теней — */
@@ -119,15 +127,40 @@
   --hl-top: inset 0 1px 0 0 var(--line);
   --hl-left: inset 1px 0 0 0 var(--line);
   --hl-right: inset -1px 0 0 0 var(--line);
-  --accent-bar: inset 3px 0 0 0 var(--brand);
+  --accent-bar: inset 2px 0 0 0 var(--brand);
   --focus-ring: 0 0 0 2px var(--bg), 0 0 0 4px var(--brand);
+
+  /* — Терминал: тема едина в обеих темах (терминалы всегда тёмные), фон
+     #0A0C10; ANSI-16 подобраны с контрастом ≥4.5:1 к фону (xterm.ts читает
+     эти переменные через getComputedStyle при создании терминала) — */
+  --term-bg: #0a0c10;
+  --term-fg: #e8ecf3;
+  --term-selection: #4fd1d940;
+  --ansi-0: #717b8a;
+  --ansi-1: #ff6e67;
+  --ansi-2: #4cd964;
+  --ansi-3: #f2c14e;
+  --ansi-4: #6cb8ff;
+  --ansi-5: #e48aff;
+  --ansi-6: #4fd1d9;
+  --ansi-7: #c9d1dc;
+  --ansi-8: #98a1b0;
+  --ansi-9: #ff8580;
+  --ansi-10: #52e07c;
+  --ansi-11: #ffe066;
+  --ansi-12: #9ccbff;
+  --ansi-13: #f0a6ff;
+  --ansi-14: #7fe3ea;
+  --ansi-15: #f2f5fa;
 
   /* — Motion — */
   --t-fast: 120ms cubic-bezier(0.2, 0, 0.7, 1);
   --spin-tact: 800ms;
 }
 
-/* Светлая тема: только явный выбор пользователя. */
+/* Светлая тема: только явный выбор пользователя. Терминал остаётся тёмным
+   (#0A0C10 — стандарт терминалов), поэтому токены --term-* и --ansi-* из :root
+   светлой темой не переопределяются. */
 :root[data-theme='light'] {
   color-scheme: light;
 
@@ -136,7 +169,7 @@
   --bg: #fbfbf8;
   --bg-2: #f5f4ef;
   --bg-3: #ebe9e0;
-  --bg-invert: #101013;
+  --bg-invert: #0a0c10;
 
   --text: #1a1a1e;
   --text-2: #3d3d43;
@@ -147,12 +180,12 @@
   --line: #e4e3de;
   --line-strong: #c9c9c4;
 
-  --st-running: #ffaf01;
-  --st-running-bg: #fff4d2;
-  --st-running-marker: #a77201;
-  --st-blocked: #c23700;
-  --st-blocked-bg: #ffdccf;
-  --st-question: #a77201;
+  --st-running: #0a6e76;
+  --st-running-bg: #e0f4f6;
+  --st-running-marker: #0a6e76;
+  --st-blocked: #8a6a00;
+  --st-blocked-bg: #fff4d2;
+  --st-question: #8a6a00;
   --st-question-bg: #fff4d2;
   --st-failed: #ad0e00;
   --st-failed-bg: #ffe0de;
@@ -172,9 +205,11 @@
 
   --ghost-1: #07070b0d;
   --ghost-2: #07070b1a;
+  --hover: #0a0c100a;
+  --active: #0a0c1014;
 
-  --btn-primary-bg: #101013;
-  --btn-primary-fg: #fbfbf8;
+  --btn-primary-bg: #fa500f;
+  --btn-primary-fg: #1a0a04;
   --btn-secondary-bg: #f5f4ef;
   --btn-secondary-fg: #1a1a1e;
 }
@@ -209,8 +244,20 @@ body {
   background: var(--bg);
   color: var(--text);
   font: 400 var(--fs-body) / var(--lh-body) var(--font-ui);
-  letter-spacing: -0.01em;
+  letter-spacing: 0;
   -webkit-font-smoothing: antialiased;
+}
+
+/* Трекинг остаётся только у заголовков ≥14px (fs-head 15px / fs-title 20px). */
+h1,
+h2,
+h3 {
+  letter-spacing: -0.01em;
+}
+
+.brand__name,
+.switcher__input {
+  letter-spacing: -0.01em;
 }
 
 h1,
@@ -334,19 +381,22 @@ button {
   flex: 0 0 auto;
   display: inline-grid;
   place-items: center;
-  width: 24px;
-  height: 24px;
+  width: 28px;
+  height: 28px;
   border-radius: var(--r-sm);
   color: var(--text-2);
   transition: background var(--t-fast), color var(--t-fast);
 }
 .iconbtn:hover {
-  background: var(--ghost-1);
+  background: var(--hover);
   color: var(--text);
+}
+.iconbtn:active {
+  background: var(--active);
 }
 .iconbtn[aria-pressed='true'] {
   color: var(--text);
-  background: var(--ghost-2);
+  background: var(--active);
 }
 
 .sidebar__search {
@@ -400,15 +450,16 @@ button {
   right: 6px;
 }
 
+/* Кегль ≥11px: 10px остался только у глифа-каретки (не текст). */
 .kbd {
   display: inline-flex;
   align-items: center;
-  height: 16px;
+  height: 18px;
   padding: 0 4px;
   border-radius: var(--r-xs);
   background: var(--ghost-2);
   color: var(--text-3);
-  font: 500 10px / 12px var(--font-mono);
+  font: 500 11px / 12px var(--font-mono);
   letter-spacing: 0;
 }
 
@@ -435,20 +486,40 @@ button {
   transition: background var(--t-fast), color var(--t-fast);
 }
 .nav__item:hover {
-  background: var(--ghost-1);
+  background: var(--hover);
   color: var(--text);
 }
+.nav__item:active {
+  background: var(--active);
+}
 .nav__item.is-active {
-  background: var(--ghost-2);
+  background: var(--active);
   color: var(--text);
 }
 .nav__item[aria-disabled='true'] {
   color: var(--text-3);
   cursor: default;
 }
-.nav__item[aria-disabled='true']:hover {
+.nav__item[aria-disabled='true']:hover,
+.nav__item[aria-disabled='true']:active {
   background: none;
   color: var(--text-3);
+}
+
+/* Бейдж «скоро» для разделов, которые появятся после v0.1: метка на 11px,
+   призрачная заливка — не статус и не акцент. */
+.nav__soon {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  height: 18px;
+  padding: 0 6px;
+  border-radius: var(--r-xs);
+  background: var(--ghost-2);
+  color: var(--text-muted);
+  font: 500 var(--fs-meta) / var(--lh-meta) var(--font-ui);
+  letter-spacing: 0;
+  white-space: nowrap;
 }
 
 .nav__icon {
@@ -509,7 +580,7 @@ button {
   transition: background var(--t-fast);
 }
 .tree__project-head:hover {
-  background: var(--ghost-1);
+  background: var(--hover);
 }
 
 .tree__caret {
@@ -533,10 +604,11 @@ button {
   white-space: nowrap;
 }
 
+/* Пин — «особый штрих» жёлтым бренда: не текст и не статус. */
 .tree__pin,
 .session__pin {
   flex: 0 0 auto;
-  color: var(--brand);
+  color: var(--brand-yellow);
   font-size: 8px;
 }
 
@@ -567,8 +639,8 @@ button {
   background: var(--st-blocked-bg);
 }
 .badge--running {
-  color: var(--st-warning-text);
-  background: var(--st-warning-bg);
+  color: var(--st-running);
+  background: var(--st-running-bg);
 }
 .badge--subagents {
   color: var(--text-3);
@@ -615,7 +687,7 @@ button {
   grid-template-columns: 8px minmax(0, 1fr);
   column-gap: 6px;
   align-items: center;
-  min-height: 44px;
+  min-height: 48px;
   padding: 5px var(--s2) 5px 28px;
   min-width: 0;
   cursor: default;
@@ -623,10 +695,12 @@ button {
   transition: background var(--t-fast);
 }
 .session:hover {
-  background: var(--ghost-1);
+  background: var(--hover);
 }
+/* Выбранная строка: заливка --bg-3 + акцентная полоса 2px слева. */
 .session--selected {
-  background: var(--ghost-2);
+  background: var(--bg-3);
+  box-shadow: var(--accent-bar);
 }
 .session--open {
   box-shadow: var(--accent-bar);
@@ -752,6 +826,19 @@ button {
   font-family: var(--font-mono);
   font-size: var(--fs-meta);
 }
+
+/* Числа — моно + tabular-nums: цифры одной ширины, «дышащие» счётчики
+   (токены, кегли, таймстемпы) не дёргают layout при обновлении. */
+.session__tokens,
+.session__model,
+.badge--total,
+.tree__grouphead-n,
+.switcher__meta-time,
+.app__generated,
+.app__diag,
+.statusbar__value {
+  font-variant-numeric: tabular-nums;
+}
 .session__preview {
   color: var(--text-3);
 }
@@ -805,7 +892,7 @@ button {
   align-items: stretch;
   flex: 0 0 auto;
   gap: 2px;
-  height: 40px;
+  height: 36px;
   padding: 0 var(--s2);
   background: var(--bg);
   box-shadow: var(--hl-bottom);
@@ -815,6 +902,7 @@ button {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  min-height: 28px;
   padding: 0 var(--s2);
   color: var(--text-3);
   font-size: var(--fs-body);
@@ -822,12 +910,15 @@ button {
   transition: background var(--t-fast), color var(--t-fast);
 }
 .tab:hover {
-  background: var(--ghost-1);
+  background: var(--hover);
   color: var(--text);
+}
+.tab:active {
+  background: var(--active);
 }
 .tab--active {
   color: var(--text);
-  box-shadow: inset 0 -3px 0 0 var(--brand);
+  box-shadow: inset 0 -2px 0 0 var(--brand);
 }
 
 /* Хост терминала — `absolute; inset: 0`: у него обязан быть определённый бокс,
@@ -870,6 +961,7 @@ button {
   color: var(--text-3);
   font-size: var(--fs-meta);
   line-height: var(--lh-meta);
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
   overflow: hidden;
 }
@@ -905,7 +997,7 @@ button {
 .app__diag {
   margin-left: auto;
   padding-left: var(--s3);
-  font: 10px / 1.2 var(--font-mono);
+  font: 11px / 1.2 var(--font-mono);
   color: var(--text-muted);
   white-space: nowrap;
   max-width: 46vw;
@@ -997,7 +1089,7 @@ dialog.switcher {
   grid-template-columns: 8px minmax(0, 1fr);
   column-gap: 6px;
   align-items: center;
-  min-height: 44px;
+  min-height: 48px;
   padding: 5px var(--s3);
   min-width: 0;
   cursor: default;
@@ -1005,10 +1097,10 @@ dialog.switcher {
   transition: background var(--t-fast);
 }
 .switcher__option:hover {
-  background: var(--ghost-1);
+  background: var(--hover);
 }
 .switcher__option--selected {
-  background: var(--ghost-2);
+  background: var(--bg-3);
   box-shadow: var(--accent-bar);
 }
 
