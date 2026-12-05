@@ -14,6 +14,11 @@
  *
  * Фильтры (T34) и статусбар (T35) не реализуются: в подписи только режим,
  * здоровье и последняя ошибка.
+ *
+ * Хоткеи (план §2, шаг 2 MVP): Ctrl+Tab/Ctrl+Shift+Tab — цикл по открытым
+ * панелям, Ctrl+W — закрыть панель (сессия продолжает жить в демоне),
+ * Ctrl+K — быстрый переключатель сессий (`switcher.ts`), Ctrl+F — поиск
+ * в дереве. Сопоставление клавиш — чистая функция `hotkeys.ts`.
  */
 
 import type { PaneId, Problem, Session, WorkspaceSnapshot } from '../contracts';
@@ -36,8 +41,10 @@ import {
   searchIcon,
   sunIcon,
 } from './icons';
+import { hotkeyAction } from './hotkeys';
 import { renderTree, type TreeController } from './tree';
 import { initTheme, currentTheme, toggleTheme } from './theme';
+import { createSwitcher, cycleIndex, findSession, toSwitcherItems } from './switcher';
 
 /** Что даёт фабрика терминала: xterm + fit (+ размер бокса для диагностики). */
 export interface TerminalFactoryHandle {
@@ -47,8 +54,18 @@ export interface TerminalFactoryHandle {
   size?: () => { rows: number; cols: number };
 }
 
+/** Настройки фабрики: куда xterm должен отдать текст из буфера обмена. */
+export interface TerminalFactoryOptions {
+  /**
+   * Вставка из буфера (Ctrl+Shift+V). Текст обязан пройти через
+   * `TerminalView.paste()` — только он заворачивает в bracketed paste,
+   * если TUI включил `?2004`.
+   */
+  onPasteText?: (text: string) => void;
+}
+
 /** Фабрика терминала; в тестах подменяется, в проде — {@link createXterm}. */
-export type TerminalFactory = (host: HTMLElement) => TerminalFactoryHandle;
+export type TerminalFactory = (host: HTMLElement, options: TerminalFactoryOptions) => TerminalFactoryHandle;
 
 /** Настройки каркаса. */
 export interface AppOptions {
@@ -101,7 +118,8 @@ function el<K extends keyof HTMLElementTagNameMap>(
 
 /** Запускает каркас в `root`. Ошибки бэкенда показываются в нижней строке. */
 export async function startApp(root: HTMLElement, ipc: VsIpc, options: AppOptions = {}): Promise<AppHandle> {
-  const createTerminal: TerminalFactory = options.createTerminal ?? ((host) => createXterm(host));
+  const createTerminal: TerminalFactory =
+    options.createTerminal ?? ((host, factoryOptions) => createXterm(host, { onPasteText: factoryOptions.onPasteText }));
 
   // Корень — сам `.app`: вложенный `.app` внутри `.app` давал внутренней grid-сетке
   // ширину первой колонки (22vw), и `.workspace` оставался нулевой ширины —
@@ -186,7 +204,20 @@ export async function startApp(root: HTMLElement, ipc: VsIpc, options: AppOption
     'workspace__placeholder-text',
     'Выберите сессию в дереве — откроется панель с живым TUI (vibe --resume <id>).',
   );
-  placeholder.append(placeholderFlag, placeholderText);
+  // Пустое состояние после Ctrl+W: подсказка, куда идти дальше (план §2).
+  const placeholderHint = el('p', 'workspace__placeholder-hint');
+  const hintKbd = (keys: string, label: string): HTMLSpanElement => {
+    const chip = el('span', 'workspace__placeholder-keys');
+    chip.append(el('kbd', 'kbd', keys), el('span', '', label));
+    return chip;
+  };
+  placeholderHint.append(
+    hintKbd('Mod+K', 'быстрый переключатель сессий'),
+    hintKbd('Mod+F', 'поиск по сессиям'),
+    hintKbd('Mod+Tab', 'следующая вкладка'),
+  );
+  placeholderHint.dataset['testid'] = 'placeholder-hint';
+  placeholder.append(placeholderFlag, placeholderText, placeholderHint);
   workspace.appendChild(placeholder);
 
   const footer = el('footer', 'app__footer');
@@ -306,7 +337,11 @@ export async function startApp(root: HTMLElement, ipc: VsIpc, options: AppOption
       element.append(tabstrip, body);
       workspace.appendChild(element);
 
-      const xterm = createTerminal(host);
+      // Вставка из буфера (Ctrl+Shift+V) обязана идти через `TerminalView.paste()`
+      // (bracketed paste по режиму TUI). View монтируется позже xterm, поэтому
+      // колбэк смотрит на переназначаемую цель, а не замыкается на «до view».
+      let pasteInto: ((text: string) => void) | null = null;
+      const xterm = createTerminal(host, { onPasteText: (text) => pasteInto?.(text) });
       const view = await TerminalView.mount({
         pane: opened.pane,
         host,
@@ -323,6 +358,7 @@ export async function startApp(root: HTMLElement, ipc: VsIpc, options: AppOption
           }),
         onSize: () => scheduleDiag(),
       });
+      pasteInto = (text) => view.paste(text);
       const pane: OpenPane = { sessionId: session.id, pane: opened.pane, element, host, tab, xterm, view };
       panes.set(session.id, pane);
       tab.addEventListener('click', () => activate(pane));
@@ -378,6 +414,59 @@ export async function startApp(root: HTMLElement, ipc: VsIpc, options: AppOption
     }
   };
 
+  // ── хоткеи вкладок (план §2, «Хоткеи») ─────────────────────
+  // Ctrl+K — быстрый переключатель: нативный модальный `<dialog>` даёт
+  // фокус-трап, закрытие по Esc и возврат фокуса на терминал.
+  const switcher = createSwitcher({
+    onPick: (sessionId) => {
+      if (disposed || current === null) return;
+      const session = findSession(current, sessionId);
+      if (session !== null) void openSession(session);
+    },
+  });
+  workspace.appendChild(switcher.element);
+
+  /** Ctrl+Tab/Ctrl+Shift+Tab: цикл по открытым панелям в порядке открытия. */
+  const switchTab = (delta: number): void => {
+    const order = [...panes.values()];
+    if (order.length === 0) return;
+    const activeIndex = order.findIndex((candidate) => !candidate.element.hidden);
+    const next = order[cycleIndex(activeIndex, order.length, delta)];
+    if (next !== undefined) activate(next);
+  };
+
+  /**
+   * Ctrl+W: закрыть активную панель. Сессия в демоне ПРОДОЛЖАЕТ ЖИТЬ —
+   * убираем только фронт (отписка от потока + xterm + DOM); никаких
+   * exit/close-команд бэкенду не уходит (план §2).
+   */
+  const closeActivePane = (): void => {
+    const order = [...panes.values()];
+    const index = order.findIndex((candidate) => !candidate.element.hidden);
+    if (index === -1) return;
+    const pane = order[index]!;
+    pane.view.dispose();
+    pane.xterm.dispose();
+    pane.element.remove();
+    panes.delete(pane.sessionId);
+    order.splice(index, 1);
+    if (order.length === 0) {
+      // Пустое состояние: вкладок нет, подсказка в плейсхолдере ведёт к Ctrl+K.
+      placeholder.hidden = false;
+      tree?.select(null);
+      scheduleDiag();
+      return;
+    }
+    // Соседка справа от закрытой; если закрыли последнюю — хвост списка.
+    activate(order[Math.min(index, order.length - 1)]!);
+  };
+
+  /** Ctrl+K: открыть свитчер на корневых сессиях текущего снимка. */
+  const openSwitcher = (): void => {
+    if (current === null) return;
+    switcher.open(toSwitcherItems(current, (sessionId) => panes.has(sessionId)));
+  };
+
   /** Подпись диагностики (только dev): размеры, модель терминала, поток байт. */
   const refreshDiag = (): void => {
     if (!import.meta.env.DEV) return;
@@ -420,6 +509,10 @@ export async function startApp(root: HTMLElement, ipc: VsIpc, options: AppOption
       return;
     }
     tree.update(snapshot);
+    // Свитчер открыт — его список обязан жить вместе со снимком (board-событие).
+    if (switcher.isOpen()) {
+      switcher.update(toSwitcherItems(snapshot, (sessionId) => panes.has(sessionId)));
+    }
   };
 
   apply(await ipc.coreSnapshot());
@@ -448,10 +541,28 @@ export async function startApp(root: HTMLElement, ipc: VsIpc, options: AppOption
   window.addEventListener('resize', onWindowResize);
 
   const onKeydown = (event: KeyboardEvent): void => {
-    const mod = event.metaKey || event.ctrlKey;
-    if (mod && event.key.toLowerCase() === 'f') {
-      event.preventDefault();
-      setSearchOpen(true);
+    // Свитчер модален: пока он открыт, глобальные хоткеи молчат, иначе
+    // Ctrl+W закрыл бы панель за спиной оверлея.
+    if (switcher.isOpen()) return;
+    const action = hotkeyAction(event);
+    if (action === null) return;
+    event.preventDefault();
+    switch (action) {
+      case 'search':
+        setSearchOpen(true);
+        return;
+      case 'next-tab':
+        switchTab(1);
+        return;
+      case 'prev-tab':
+        switchTab(-1);
+        return;
+      case 'close-tab':
+        closeActivePane();
+        return;
+      case 'switcher':
+        openSwitcher();
+        return;
     }
   };
   window.addEventListener('keydown', onKeydown);
@@ -489,6 +600,7 @@ export async function startApp(root: HTMLElement, ipc: VsIpc, options: AppOption
         pane.xterm.dispose();
       }
       panes.clear();
+      switcher.destroy();
       tree?.destroy();
       tree = null;
       root.replaceChildren();

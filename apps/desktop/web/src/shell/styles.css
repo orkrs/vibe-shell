@@ -915,3 +915,157 @@ button {
 .app__diag:empty {
   display: none;
 }
+
+.workspace__placeholder-hint {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--s1) var(--s4);
+  margin-top: var(--s3);
+  color: var(--text-3);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+}
+
+.workspace__placeholder-keys {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   7. Быстрый переключатель сессий (Mod+K, план §2 «Хоткеи»)
+   ═══════════════════════════════════════════════════════════ */
+
+/* Нативный модальный диалог: фокус-трап, Esc и top-layer даёт браузер.
+   Без overscroll-behavior скролл в списке «цеплялся» бы за страницу под ним. */
+dialog.switcher:modal {
+  overscroll-behavior: contain;
+}
+dialog.switcher::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background: color-mix(in srgb, var(--bg) 55%, transparent);
+}
+
+dialog.switcher {
+  width: min(560px, calc(100vw - 2 * var(--s6)));
+  margin: auto;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-lg);
+  background: var(--bg-2);
+  color: var(--text);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.switcher__title {
+  margin: 0;
+  padding: var(--s3) var(--s4) 0;
+  color: var(--text-muted);
+  font: 500 var(--fs-meta) / var(--lh-meta) var(--font-ui);
+}
+
+.switcher__input {
+  width: 100%;
+  height: 44px;
+  padding: 0 var(--s4);
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: 400 var(--fs-head) / var(--lh-head) var(--font-ui);
+}
+.switcher__input:focus {
+  outline: none;
+}
+.switcher__input::placeholder {
+  color: var(--text-3);
+}
+
+.switcher__list {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  max-height: min(50vh, 440px);
+  overflow: auto;
+  padding: var(--s2) 0 var(--s3);
+}
+
+.switcher__option {
+  display: grid;
+  grid-template-columns: 8px minmax(0, 1fr);
+  column-gap: 6px;
+  align-items: center;
+  min-height: 44px;
+  padding: 5px var(--s3);
+  min-width: 0;
+  cursor: default;
+  user-select: none;
+  transition: background var(--t-fast);
+}
+.switcher__option:hover {
+  background: var(--ghost-1);
+}
+.switcher__option--selected {
+  background: var(--ghost-2);
+  box-shadow: var(--accent-bar);
+}
+
+.switcher__option-body {
+  grid-column: 2;
+  min-width: 0;
+}
+
+.switcher__option-top {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+}
+
+.switcher__option-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+}
+
+.switcher__option-open {
+  flex: 0 0 auto;
+  color: var(--st-success-text);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+}
+
+.switcher__meta {
+  margin-left: auto;
+  display: inline-flex;
+  gap: 6px;
+  flex: 0 0 auto;
+  color: var(--text-muted);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  white-space: nowrap;
+}
+
+.switcher__meta-time {
+  font-family: var(--font-mono);
+}
+
+.switcher__option-preview {
+  margin-top: 1px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-3);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+}
+
+.switcher__empty {
+  padding: var(--s4) var(--s4) var(--s5);
+  color: var(--text-muted);
+}
