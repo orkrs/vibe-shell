@@ -1,9 +1,12 @@
 //! Конфигурация APP: пути и флаги из окружения.
 //!
-//! Задача T23 (`docs/09-engineering-plan.md` §4.9). Крейт ничего не пишет в
-//! `~/.vibe` (правило §10.4): `vibe_home` здесь только путь **чтения**, его
-//! использует `vs-store` через `vs-core`. Каталог состояния оболочки лежит в
-//! `XDG_STATE_HOME`, сокет и токен демона — в `XDG_RUNTIME_DIR` (контракт §4.5).
+//! Задача T23 (`docs/09-engineering-plan.md` §4.9). По умолчанию крейт ничего
+//! не пишет в `~/.vibe` (правило §10.4): `vibe_home` — путь **чтения**, его
+//! использует `vs-store` через `vs-core`. Единственное исключение — шаг 4 MVP
+//! (`docs/14-mvp-plan.md` §4): команды экрана Profiles (`src/profiles.rs`)
+//! пишут в `~/.vibe` **только по явному клику пользователя** и всегда с
+//! бэкапом в `~/.vibe-shell/backups/<ts>/`. Каталог состояния оболочки лежит
+//! в `XDG_STATE_HOME`, сокет и токен демона — в `XDG_RUNTIME_DIR` (контракт §4.5).
 //!
 //! Значения по умолчанию повторяют `CoreConfig` (§4.8), чтобы APP не выдумывал
 //! свои: он лишь собирает пути, а `AppCore::start` получает их как есть.
@@ -47,6 +50,10 @@ pub struct AppConfig {
     pub snapshot_budget_bytes: usize,
     /// Период обновления доски, мс.
     pub board_refresh_ms: u64,
+    /// Каталог паков профилей (шаг 4 MVP §4): `packs/` репозитория.
+    pub packs_dir: PathBuf,
+    /// Корень бэкапов установки паков: `~/.vibe-shell/backups` (НЕ в `~/.vibe`).
+    pub backup_root: PathBuf,
     /// Честные предупреждения о деградации окружения (уходят в `Health::warnings`).
     pub warnings: Vec<String>,
 }
@@ -64,6 +71,8 @@ impl Default for AppConfig {
             rpc_enabled: false,
             snapshot_budget_bytes: Self::DEFAULT_SNAPSHOT_BUDGET_BYTES,
             board_refresh_ms: Self::DEFAULT_BOARD_REFRESH_MS,
+            packs_dir: PathBuf::from("packs"),
+            backup_root: PathBuf::from(APP_SUBDIR).join("backups"),
             warnings: Vec::new(),
         }
     }
@@ -179,6 +188,25 @@ impl AppConfig {
             })?,
         };
 
+        // Шаг 4 MVP §4: паки профилей. Каталог паков — НЕ состояние приложения:
+        // это данные из репозитория. Порядок: явный env → рядом с нашим бинарём
+        // (dev-сборка живёт в <repo>/target/debug, паки — в <repo>/packs) →
+        // путь от Cargo-манифеста (страховка для `cargo test`).
+        // Для установленного приложения путь рядом с бинарём не существует —
+        // экран Profiles честно покажет «нет каталога паков», пока паки не
+        // упакованы в бандл (после MVP) или не задан VIBE_SHELL_PACKS_DIR.
+        let packs_dir = match non_empty(&lookup, "VIBE_SHELL_PACKS_DIR")? {
+            Some(value) => PathBuf::from(value),
+            None => default_packs_dir(),
+        };
+
+        // Бэкапы установки паков живут в `~/.vibe-shell/backups` — НЕ в `~/.vibe`
+        // (правило §10.4: в ~/.vibe пишем только целевые файлы и только по клику).
+        let backup_root = match non_empty(&lookup, "VIBE_SHELL_BACKUP_DIR")? {
+            Some(value) => PathBuf::from(value),
+            None => home.join(".vibe-shell").join("backups"),
+        };
+
         Ok(Self {
             vibe_home,
             state_path,
@@ -190,6 +218,8 @@ impl AppConfig {
             rpc_enabled,
             snapshot_budget_bytes,
             board_refresh_ms,
+            packs_dir,
+            backup_root,
             warnings,
         })
     }
@@ -242,7 +272,7 @@ pub enum ConfigError {
     },
 }
 
-/// Путь к демону по умолчанию: сначала сосед нашего собственного бинаря
+/// Путь к демон-бинарю по умолчанию: сначала сосед нашего собственного бинаря
 /// (`target/debug/vsd` рядом с `target/debug/vibe-shell`), затем PATH.
 fn default_daemon_bin() -> Option<PathBuf> {
     const NAME: &str = "vsd";
@@ -266,6 +296,28 @@ fn default_daemon_bin() -> Option<PathBuf> {
         }
     }
     None
+}
+
+/// Каталог паков по умолчанию (шаг 4 MVP §4). В dev-сборке бинарь лежит в
+/// `<repo>/target/<profile>/`, паки — в `<repo>/packs`: два уровня вверх от
+/// бинаря. Если там паков нет (установленное приложение) — fallback на путь
+/// манифеста крейта, чтобы `cargo test` на той же машине находил репо.
+/// В установленном приложении каталога нет: экран Profiles покажет честное
+/// «нет паков», а настройка — через `VIBE_SHELL_PACKS_DIR`.
+fn default_packs_dir() -> PathBuf {
+    const NAME: &str = "packs";
+    if let Ok(exe) = std::env::current_exe() {
+        if let Some(dir) = exe.parent() {
+            // target/debug → target → repo (то же правило соседа, что у vsd).
+            if let Some(repo) = dir.parent().and_then(|target| target.parent()) {
+                let candidate = repo.join(NAME);
+                if candidate.is_dir() {
+                    return candidate;
+                }
+            }
+        }
+    }
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../packs")
 }
 
 #[cfg(test)]
@@ -403,6 +455,8 @@ mod tests {
     #[test]
     fn config_never_points_into_vibe_for_writes() {
         // Инвариант §10.4: единственный путь в ~/.vibe — `vibe_home` (чтение).
+        // Исключение — целевые записи Profiles (install), но и они идут
+        // через `vibe_home`, а не через отдельное поле; бэкапы — снаружи.
         let config = cfg(&[], "/home/u").expect("defaults");
         let vibe_prefix = PathBuf::from("/home/u/.vibe");
         assert!(config.vibe_home.starts_with(&vibe_prefix));
@@ -412,6 +466,7 @@ mod tests {
             &config.daemon_token,
             &config.vibe_bin,
             &config.vibe_server_bin,
+            &config.backup_root,
         ] {
             assert!(
                 !path.starts_with(&vibe_prefix),
@@ -419,5 +474,40 @@ mod tests {
                 path.display()
             );
         }
+    }
+
+    #[test]
+    fn profiles_paths_default_and_override() {
+        // По умолчанию: бэкапы в ~/.vibe-shell/backups (НЕ в ~/.vibe),
+        // паки — рядом с бинарём/dev-репо (см. `default_packs_dir`).
+        let config = cfg(&[], "/home/u").expect("defaults");
+        assert_eq!(
+            config.backup_root,
+            PathBuf::from("/home/u/.vibe-shell/backups")
+        );
+        assert!(
+            config.packs_dir.ends_with("packs"),
+            "{}",
+            config.packs_dir.display()
+        );
+        // Явные env выигрывают.
+        let config = cfg(
+            &[
+                ("VIBE_SHELL_PACKS_DIR", "/opt/packs"),
+                ("VIBE_SHELL_BACKUP_DIR", "/var/keep"),
+            ],
+            "/home/u",
+        )
+        .expect("explicit");
+        assert_eq!(config.packs_dir, PathBuf::from("/opt/packs"));
+        assert_eq!(config.backup_root, PathBuf::from("/var/keep"));
+        // Пустые значения — ошибка, как у остальных переменных.
+        let err = cfg(&[("VIBE_SHELL_PACKS_DIR", "")], "/home/u").expect_err("empty");
+        assert_eq!(
+            err,
+            ConfigError::EmptyVariable {
+                name: "VIBE_SHELL_PACKS_DIR"
+            }
+        );
     }
 }

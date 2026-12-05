@@ -17,13 +17,17 @@ import {
   type SessionId,
   type Problem,
   type TabId,
+  type WorkspaceSnapshot,
 } from '../contracts';
 import type {
   Capabilities,
   ExitInfo,
   OpenResult,
+  Pack,
+  PackBackup,
   PaneChunk,
   PaneSnapshot,
+  ProfilesListing,
   VsEvent,
   VsIpc,
 } from '../ipc';
@@ -56,6 +60,37 @@ function clone<T>(value: T): T {
 
 const encoder = new TextEncoder();
 
+/** Пак «default» для mock-экрана Profiles (форма — та же, что отдаёт Rust). */
+function mockPack(): Pack {
+  return {
+    name: 'default',
+    about: 'Набор профилей экономии токенов: оркестратор, скаут и кодер.',
+    agents: [
+      {
+        name: 'orchestrator',
+        display_name: 'Оркестратор (экономия)',
+        description:
+          'Планирует и делегирует субагентам; сам код не пишет. Запускать как основной профиль.',
+      },
+      {
+        name: 'scout',
+        display_name: 'Скаут (экономия)',
+        description: 'Дешёвая модель, только чтение и поиск; наверх — сжатая сводка.',
+      },
+      {
+        name: 'coder',
+        display_name: 'Кодер (экономия)',
+        description: 'Сильная модель: правит код и гоняет тесты.',
+      },
+    ],
+    prompts: [{ id: 'orchestrator' }],
+    snippet: 'disabled_tools = ["powershell"]\n\n[tools.bash]\nmax_output_bytes = 8000\n',
+  };
+}
+
+/** Бэкапы mock-установок (новые сверху отдаёт `profilesPack`). */
+const backups: PackBackup[] = [];
+
 function bannerFor(
   pane: PaneId,
   sessionId: SessionId,
@@ -85,6 +120,43 @@ function argvFor(mode: OpenMode): string {
   return agent === null ? 'vibe' : `vibe --agent ${agent}`;
 }
 
+/**
+ * Переносит времена фикстуры к «сейчас» (экран Usage, план §3: окно
+ * «последних 14 дней»). Фикстура сгенерирована в конце 2025-го и без
+ * сдвига даёт пустое окно в `npm run dev:mock`; все 110 сессий лежат
+ * в ней к тому же в диапазоне ~10 минут, поэтому времена ещё и линейно
+ * растягиваются на 14 дней — свежие сессии остаются свежими (порядок
+ * сохраняется, отображение реалистичное). Контракт при этом не меняется:
+ * это дев-фикстура, а не данные `~/.vibe`. Свои снимки (тесты) не
+ * переносятся.
+ */
+function rebaseFixtureTimes(snapshot: WorkspaceSnapshot): WorkspaceSnapshot {
+  const now = Date.now();
+  let newest = snapshot.generated_at_ms;
+  let oldest = snapshot.generated_at_ms;
+  for (const session of snapshot.sessions) {
+    newest = Math.max(newest, session.updated_at_ms);
+    oldest = Math.min(oldest, session.updated_at_ms);
+  }
+  // Растягиваем диапазон фикстуры на ~12,5 суток: самая свежая сессия —
+  // «час назад», самая старая — с запасом внутри окна 14 дней (граница
+  // окна — полночь 13 суток назад, в любой момент дня остаётся зазор).
+  const ageSpan = 12.5 * 86_400_000;
+  const delta = newest - oldest;
+  const scale = delta > 0 ? ageSpan / delta : 1;
+  const shift = (ms: number): number => now - 3_600_000 - (newest - ms) * scale;
+  if (now - newest <= 0) return snapshot;
+  return {
+    ...snapshot,
+    generated_at_ms: now,
+    sessions: snapshot.sessions.map((session) => ({
+      ...session,
+      created_at_ms: shift(session.created_at_ms),
+      updated_at_ms: shift(session.updated_at_ms),
+    })),
+  };
+}
+
 /** Создаёт mock-бэкенд. Ошибка контракта в фикстуре — исключение, а не тихий UI. */
 export function createMockIpc(options: MockOptions = {}): MockIpc {
   const source = options.snapshot ?? fixture;
@@ -97,7 +169,7 @@ export function createMockIpc(options: MockOptions = {}): MockIpc {
       detail: errors.slice(0, 20).join('\n'),
     };
   }
-  const snapshot = source;
+  const snapshot = options.snapshot === undefined ? rebaseFixtureTimes(source) : source;
 
   const subscribers = new Map<string, MockSubscriber>();
   const sizes = new Map<string, { rows: number; cols: number }>();
@@ -224,6 +296,49 @@ export function createMockIpc(options: MockOptions = {}): MockIpc {
         retryable: false,
         detail: null,
       } satisfies Problem),
+
+    // ── Profiles (шаг 4 MVP §4): установка «в памяти» — реальный ~/.vibe
+    // в mock-режиме не трогается, но контракт тот же, что у Rust. ──
+    profilesPack: (): Promise<ProfilesListing> =>
+      Promise.resolve({
+        packs: clone([mockPack()]),
+        backups: clone([...backups].reverse()),
+      }),
+
+    profilesPreview: (pack: string): Promise<string> =>
+      Promise.resolve(
+        [
+          `Пак ${pack} — что изменится в ~/.vibe (mock, запись в память):`,
+          '  [+] NEW       agents/orchestrator.toml',
+          '  [+] NEW       agents/scout.toml',
+          '  [+] NEW       agents/coder.toml',
+          '  [~] MODIFIED  prompts/orchestrator.md',
+          '  config.toml — merge с config-snippet.toml:',
+          '  [+] NEW       disabled_tools',
+          '  [~] MODIFIED  tools.bash.max_output_bytes: 65536 → 8000',
+          '  Внимание: config.toml переписывается целиком — комментарии в нём теряются.',
+        ].join('\n'),
+      ),
+
+    profilesInstall: (pack: string): Promise<string> => {
+      const ts = `${Date.now()}`;
+      backups.push({ ts, pack, created_at_ms: Date.now(), files: ['agents/scout.toml', 'config.toml'] });
+      return Promise.resolve(ts);
+    },
+
+    profilesUninstall: (ts: string): Promise<void> => {
+      const index = backups.findIndex((backup) => backup.ts === ts);
+      if (index === -1) {
+        return Promise.reject({
+          code: 'NotFound',
+          message: `mock: бэкап ${ts} не найден`,
+          retryable: false,
+          detail: null,
+        } satisfies Problem);
+      }
+      backups.splice(index, 1);
+      return Promise.resolve();
+    },
 
     terminalStream: (pane, onChunk, onExit) => {
       const key = paneKey(pane);

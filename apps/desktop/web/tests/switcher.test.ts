@@ -35,6 +35,7 @@ function sample(): SwitcherItem[] {
       project: 'proj1',
       time: '10:00',
       tone: 'idle',
+      status: 'простой',
       open: false,
       updatedAtMs: 1_000,
     },
@@ -45,6 +46,7 @@ function sample(): SwitcherItem[] {
       project: 'proj2',
       time: '12:30',
       tone: 'running',
+      status: 'работает',
       open: true,
       updatedAtMs: 9_000,
     },
@@ -55,6 +57,7 @@ function sample(): SwitcherItem[] {
       project: 'proj2',
       time: '11:00',
       tone: 'blocked',
+      status: 'ждёт ответа',
       open: false,
       updatedAtMs: 5_000,
     },
@@ -79,6 +82,16 @@ describe('toSwitcherItems: список из снимка', () => {
     expect(closedItem?.open).toBe(false);
     expect(items.every((item) => item.project.length > 0)).toBe(true);
     expect(items.every((item) => /^\d{2}:\d{2}$/.test(item.time))).toBe(true);
+  });
+
+  it('статус — текстовая метка, не только тон-цвет (a11y)', () => {
+    const items = toSwitcherItems(fixture);
+    // statusLabel из tree.ts: каждая строка несёт произносимый статус.
+    expect(items.every((item) => item.status.length > 0)).toBe(true);
+    const running = items.find((item) => item.tone === 'running');
+    expect(running?.status).toBe('работает');
+    const idle = items.find((item) => item.tone === 'idle');
+    expect(idle?.status).toBe('простой');
   });
 });
 
@@ -157,6 +170,23 @@ describe('createSwitcher: DOM-контроллер', () => {
     expect(options[0]!.dataset['sessionId']).toBe('fresh');
     expect(options[0]!.getAttribute('aria-selected')).toBe('true');
     expect(controller.element.getAttribute('open')).not.toBeNull();
+  });
+
+  it('строки: статус произносится текстом, не только цветом точки (a11y)', () => {
+    const controller = createSwitcher({ onPick: vi.fn() });
+    document.body.appendChild(controller.element);
+    controller.open(sortedSample());
+
+    // Точка статуса — role=img с текстовой подписью (приём tree.ts, D12):
+    // тон-цвет сам по себе скринридеру недоступен.
+    const options = controller.element.querySelectorAll<HTMLElement>('.switcher__option');
+    for (const option of options) {
+      const dot = option.querySelector<HTMLElement>('.dot');
+      expect(dot?.getAttribute('role')).toBe('img');
+      expect(dot?.getAttribute('aria-label')?.length ?? 0).toBeGreaterThan(0);
+    }
+    const fresh = [...options].find((option) => option.dataset['sessionId'] === 'fresh');
+    expect(fresh?.querySelector<HTMLElement>('.dot')?.getAttribute('aria-label')).toBe('работает');
   });
 
   it('фильтр по вводу сужает список; выделение сбрасывается на первую', () => {

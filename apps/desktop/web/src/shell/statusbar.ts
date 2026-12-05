@@ -171,33 +171,66 @@ function toneClass(tone: SegmentTone): string {
 }
 
 /**
- * Рисует сегменты в контейнер (полная замена — diff не нужен: элементов 5).
+ * Применяет сегмент к готовому узлу: классы, `title` и атрибуты — всегда,
+ * а текст значения — только если он реально изменился.
+ */
+function applySegment(node: HTMLElement, segment: StatusSegment): void {
+  node.className = `statusbar__seg${toneClass(segment.tone)}`;
+  // Сегмент демона сохраняет класс `app__health` — исторический селектор
+  // смоук-теста и прежних правок читает здоровье именно из него.
+  if (segment.key === 'daemon') node.classList.add('app__health');
+  node.dataset['seg'] = segment.key;
+  node.title = segment.title;
+  if (segment.key === 'daemon' || segment.key === 'lease') {
+    // role=status — семантика «сообщение о состоянии» (подразумевает
+    // polite); aria-live оставлен явно — его проверяет тест.
+    node.setAttribute('role', 'status');
+    node.setAttribute('aria-live', 'polite');
+  }
+  const value = node.querySelector<HTMLElement>('.statusbar__value');
+  if (value !== null && value.textContent !== segment.value) {
+    value.textContent = segment.value;
+  }
+}
+
+/** Новый узел сегмента: подпись + значение (порядок сегментов фиксирован). */
+function buildSegment(segment: StatusSegment): HTMLElement {
+  const node = document.createElement('span');
+  const label = document.createElement('span');
+  label.className = 'statusbar__label';
+  label.textContent = `${segment.label}:`;
+  const value = document.createElement('span');
+  value.className = 'statusbar__value';
+  value.textContent = segment.value;
+  node.append(label, value);
+  applySegment(node, segment);
+  return node;
+}
+
+/**
+ * Рисует сегменты в контейнер.
  *
- * A11y: `aria-live=polite` только на демоне и лизе — они меняются редко и
- * важны; сегменты токенов молчат, чтобы скринридер не трещал на каждом
- * `vs://board`.
+ * A11y-стратегия: `role=status`/`aria-live=polite` только на демоне и лизе —
+ * они меняются редко и важны; сегменты токенов молчат, чтобы скринридер не
+ * трещал на каждом `vs://board`.
+ *
+ * Вторая половина стратегии — переиспользование узлов: `vs://board` приходит
+ * часто, и полная пересборка пересоздавала бы live-область демона даже при
+ * неизменном «готов · pid N» — скринридеры объявляют любую мутацию внутри
+ * live-области. Поэтому узлы переиспользуются по `data-seg`, а текст
+ * значения переписывается только при реальном изменении (`applySegment`).
+ * Полная пересборка — только если структура контейнера не совпадает.
  */
 export function renderStatusbar(container: HTMLElement, segments: readonly StatusSegment[]): void {
-  container.replaceChildren(
-    ...segments.map((segment) => {
-      const node = document.createElement('span');
-      node.className = `statusbar__seg${toneClass(segment.tone)}`;
-      // Сегмент демона сохраняет класс `app__health` — исторический селектор
-      // смоук-теста и прежних правок читает здоровье именно из него.
-      if (segment.key === 'daemon') node.classList.add('app__health');
-      node.dataset['seg'] = segment.key;
-      node.title = segment.title;
-      if (segment.key === 'daemon' || segment.key === 'lease') {
-        node.setAttribute('aria-live', 'polite');
-      }
-      const label = document.createElement('span');
-      label.className = 'statusbar__label';
-      label.textContent = `${segment.label}:`;
-      const value = document.createElement('span');
-      value.className = 'statusbar__value';
-      value.textContent = segment.value;
-      node.append(label, value);
-      return node;
-    }),
-  );
+  const existing = [...container.children] as HTMLElement[];
+  const reusable =
+    existing.length === segments.length &&
+    segments.every((segment, index) => existing[index]?.dataset['seg'] === segment.key);
+  if (reusable) {
+    segments.forEach((segment, index) => {
+      applySegment(existing[index]!, segment);
+    });
+    return;
+  }
+  container.replaceChildren(...segments.map(buildSegment));
 }

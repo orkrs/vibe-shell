@@ -17,7 +17,7 @@ import type { VsEvent } from '../src/ipc';
 import type { TerminalFactory, TerminalFactoryHandle, TerminalFactoryOptions } from '../src/shell/app';
 import { startApp, type AppHandle } from '../src/shell/app';
 import { createMockIpc } from '../src/mock/ipc-mock';
-import { buildStatusSegments } from '../src/shell/statusbar';
+import { buildStatusSegments, renderStatusbar } from '../src/shell/statusbar';
 import type { TerminalLike } from '../src/terminal';
 
 // ---- фабрики минимальных, но контракт-валидных данных -----------------------
@@ -320,11 +320,58 @@ describe('статусбар в каркасе (board-событие)', () => {
     document.body.appendChild(root);
     const app: AppHandle = await startApp(root, createMockIpc({ snapshot: makeSnapshot() }));
 
-    const live = [...root.querySelectorAll<HTMLElement>('.statusbar__seg')]
-      .filter((node) => node.getAttribute('aria-live') === 'polite')
-      .map((node) => node.dataset['seg']);
-    expect(live).toEqual(['daemon', 'lease']);
+    const live = [...root.querySelectorAll<HTMLElement>('.statusbar__seg')];
+    expect(live.filter((node) => node.getAttribute('aria-live') === 'polite').map((node) => node.dataset['seg'])).toEqual(['daemon', 'lease']);
+    // role=status — семантика live-сообщения о состоянии (подразумевает polite).
+    expect(live.filter((node) => node.getAttribute('role') === 'status').map((node) => node.dataset['seg'])).toEqual(['daemon', 'lease']);
 
     app.dispose();
+  });
+});
+
+describe('renderStatusbar (a11y: переиспользование узлов live-областей)', () => {
+  beforeEach(() => {
+    document.body.replaceChildren();
+  });
+
+  it('повторный рендер без изменений переиспользует узлы — live-области не трещат', () => {
+    const container = document.createElement('span');
+    const segments = buildStatusSegments({ snapshot: null, sessionId: null, health: null });
+    renderStatusbar(container, segments);
+    const before = [...container.children] as HTMLElement[];
+    expect(before).toHaveLength(5);
+
+    // Тот же набор ещё раз: каждый vs://board не должен пересоздавать узлы —
+    // скринридеры объявляют любую мутацию внутри aria-live, даже с тем же текстом.
+    renderStatusbar(container, buildStatusSegments({ snapshot: null, sessionId: null, health: null }));
+    const after = [...container.children] as HTMLElement[];
+    expect(after).toHaveLength(5);
+    expect(after.every((node, index) => node === before[index])).toBe(true);
+  });
+
+  it('изменение значения переписывает текст в том же узле, тон меняет класс', () => {
+    const container = document.createElement('span');
+    renderStatusbar(
+      container,
+      buildStatusSegments({ snapshot: null, sessionId: null, health: { daemon: 'Down', rpc: 'Disabled', warnings: [] } }),
+    );
+    const daemonNode = container.querySelector<HTMLElement>('[data-seg="daemon"]');
+    expect(daemonNode?.querySelector('.statusbar__value')?.textContent).toBe('не запущен');
+    expect(daemonNode?.className).toContain('statusbar__seg--danger');
+
+    // Демон поднялся: тот же узел, новый текст и тон.
+    renderStatusbar(
+      container,
+      buildStatusSegments({
+        snapshot: null,
+        sessionId: null,
+        health: { daemon: { Ready: { pid: 4242, panes: 1 } }, rpc: 'Disabled', warnings: [] },
+      }),
+    );
+    const daemonAgain = container.querySelector<HTMLElement>('[data-seg="daemon"]');
+    expect(daemonAgain).toBe(daemonNode);
+    expect(daemonAgain?.className).not.toContain('statusbar__seg--danger');
+    expect(daemonAgain?.className).toContain('statusbar__seg--ok');
+    expect(daemonAgain?.querySelector('.statusbar__value')?.textContent).toBe('готов · pid 4242');
   });
 });

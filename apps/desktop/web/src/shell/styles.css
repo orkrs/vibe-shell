@@ -1224,3 +1224,633 @@ dialog.switcher {
   min-width: 0;
   margin-left: auto;
 }
+
+/* ═══════════════════════════════════════════════════════════
+   9. Usage — экран расхода токенов (план MVP §3 «Экран Usage»)
+   ═══════════════════════════════════════════════════════════ */
+
+/* Секция переключаемого вида в `.workspace` (не модал): пока экран открыт,
+   панели и плейсхолдер спрятаны через [hidden], Usage занимает всю область.
+   Возврат — кнопка «Назад к сессиям» или Esc (логика — в usage.ts/app.ts). */
+.usage {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--bg);
+  /* Фокус на секции (tabindex=-1) — точка старта для Tab; ring не нужен:
+     programmatic focus не попадает в :focus-visible. */
+  outline: none;
+}
+
+.usage__head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--s3);
+  flex: 0 0 auto;
+  padding: var(--s3) var(--s4);
+  box-shadow: var(--hl-bottom);
+}
+
+.usage__title {
+  flex: 0 0 auto;
+  color: var(--text);
+  font: 500 var(--fs-head) / var(--lh-head) var(--font-ui);
+  white-space: nowrap;
+}
+
+.usage__subtitle {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-muted);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+}
+
+.usage__back {
+  flex: 0 0 auto;
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  height: 26px;
+  padding: 0 var(--s2);
+  border-radius: var(--r-sm);
+  color: var(--text-2);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  white-space: nowrap;
+  transition: background var(--t-fast), color var(--t-fast);
+}
+.usage__back:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+.usage__back:active {
+  background: var(--active);
+}
+
+/* Бары по дням: ширина заливки задаётся инлайном в % (максимальный день
+   = 100%); canvas не нужен, трек — просто span с overflow. */
+.usage__days {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 0 0 auto;
+  padding: var(--s3) var(--s4);
+}
+
+.usage__day {
+  display: grid;
+  grid-template-columns: 110px minmax(60px, 1fr) 72px;
+  align-items: center;
+  gap: var(--s2);
+  min-height: 22px;
+}
+
+.usage__day-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-2);
+  font-family: var(--font-mono);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+}
+
+.usage__day-track {
+  display: block;
+  height: 8px;
+  border-radius: var(--r-xs);
+  background: var(--ghost-1);
+  overflow: hidden;
+}
+
+.usage__day-fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  /* Данные (не интерактив и не выбор) — акцент бренда не используется. */
+  background: var(--st-running);
+  transition: width var(--t-fast);
+}
+
+.usage__day-total {
+  color: var(--text-2);
+  font-family: var(--font-mono);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  text-align: right;
+  white-space: nowrap;
+}
+
+/* Таблица по сессиям: имя, папка, профиль агента, модель, токены, доля кэша.
+   Заголовок прилип к верху обёртки, числа — моноширинные, по правому краю. */
+.usage__tablewrap {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  padding: 0 var(--s2) var(--s3);
+}
+
+.usage__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+}
+
+.usage__caption {
+  padding: var(--s2) var(--s2) 0;
+  caption-side: top;
+  text-align: left;
+  color: var(--text-muted);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+}
+
+.usage__th,
+.usage__cell {
+  padding: 5px var(--s2);
+  text-align: left;
+  white-space: nowrap;
+  max-width: 30vw;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.usage__table thead .usage__th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--bg);
+  color: var(--text-muted);
+  font: 500 var(--fs-meta) / var(--lh-meta) var(--font-ui);
+  box-shadow: var(--hl-bottom);
+}
+
+.usage__table tbody tr {
+  box-shadow: var(--hl-bottom);
+}
+
+/* Имя сессии — строка таблицы (th scope=row): вес обычный, цвет «текст». */
+.usage__cell--name {
+  font-weight: 400;
+  color: var(--text);
+}
+
+.usage__cell {
+  color: var(--text-2);
+}
+
+.usage__cell--agent {
+  color: var(--text-2);
+}
+
+.usage__num {
+  font-family: var(--font-mono);
+  text-align: right;
+}
+
+/* Подвал: null-токены не входят в суммы — честная строка «N сессий без
+   данных о токенах» (план §3: отсутствие полей не ломает отображение). */
+.usage__missing {
+  flex: 0 0 auto;
+  padding: var(--s2) var(--s4);
+  color: var(--text-muted);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  box-shadow: var(--hl-top);
+}
+
+.usage__empty {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--s6) var(--s4);
+  text-align: center;
+  color: var(--text-3);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .usage__day-fill,
+  .usage__back {
+    transition: none;
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════
+   10. Profiles — экран установки паков (шаг 4 плана MVP §4)
+   ═══════════════════════════════════════════════════════════ */
+
+/* Секция переключаемого вида в `.workspace`, как Usage (§9): пока экран
+   открыт, панели и плейсхолдер спрятаны через [hidden]. */
+.profiles {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  background: var(--bg);
+}
+
+.profiles__head {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--s3) var(--s4) var(--s2);
+  box-shadow: var(--hl-bottom);
+}
+
+.profiles__title {
+  color: var(--text);
+  font: 500 var(--fs-head) / var(--lh-head) var(--font-ui);
+}
+
+.profiles__subtitle {
+  color: var(--text-muted);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+}
+
+/* Табы паков: один пак — одна кнопка; активный отличается фоном и
+   aria-selected (не только цветом). */
+.profiles__packs {
+  flex: 0 0 auto;
+  display: flex;
+  gap: var(--s1);
+  padding: var(--s2) var(--s4) 0;
+}
+
+.profiles__pack-tab {
+  height: 26px;
+  padding: 0 var(--s2);
+  border-radius: var(--r-sm);
+  color: var(--text-2);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  font-family: var(--font-mono);
+  transition: background var(--t-fast), color var(--t-fast);
+}
+.profiles__pack-tab:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+.profiles__pack-tab--active {
+  background: var(--active);
+  color: var(--text);
+}
+
+.profiles__body {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(280px, 1fr) minmax(320px, 1.2fr);
+  gap: var(--s4);
+  padding: var(--s4);
+  align-content: start;
+}
+
+/* Карточка пака: агенты с описаниями + сниппет. */
+.profiles__card {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+  padding: var(--s3);
+  border-radius: var(--r-md);
+  background: var(--bg-2);
+  box-shadow: var(--hl-bottom);
+}
+
+.profiles__pack-name {
+  color: var(--text);
+  font: 500 var(--fs-head) / var(--lh-head) var(--font-ui);
+}
+
+.profiles__pack-about {
+  color: var(--text-3);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+}
+
+.profiles__section-title,
+.profiles__subsection-title {
+  color: var(--text-2);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.profiles__agents {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.profiles__agent {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--s2);
+  border-radius: var(--r-sm);
+  background: var(--bg-3);
+}
+
+.profiles__agent-head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--s2);
+  min-width: 0;
+}
+
+.profiles__agent-name {
+  color: var(--text);
+  font-weight: 500;
+}
+
+.profiles__agent-alias {
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--fs-meta);
+}
+
+.profiles__agent-description {
+  color: var(--text-3);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+}
+
+.profiles__prompts {
+  color: var(--text-3);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+}
+
+/* Сниппет: моноширинно, без переноса — горизонтальный скролл внутри карточки. */
+.profiles__snippet {
+  min-width: 0;
+  max-height: 220px;
+  overflow: auto;
+  padding: var(--s2);
+  border-radius: var(--r-sm);
+  background: var(--bg-invert);
+  color: var(--text-2);
+  font-family: var(--font-mono);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  white-space: pre;
+}
+
+.profiles__empty {
+  color: var(--text-3);
+}
+
+/* Превью diff: моноширинно; маркер `[+]`/`[~]`/`[=]` остаётся в тексте —
+   цвет лишь дополняет маркер и слово (a11y: не только цвет). */
+.profiles__previewbox {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+}
+
+.profiles__preview {
+  min-width: 0;
+  max-height: 320px;
+  overflow: auto;
+  margin: 0;
+  padding: var(--s3);
+  border-radius: var(--r-md);
+  background: var(--bg-invert);
+  font-family: var(--font-mono);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  white-space: pre;
+}
+
+.profiles__line--new {
+  color: var(--st-success-text);
+}
+.profiles__line--modified {
+  color: var(--st-warning-text);
+}
+.profiles__line--unchanged {
+  color: var(--text-3);
+}
+.profiles__line--plain {
+  color: var(--text-2);
+}
+
+/* Предупреждение о потере комментариев при merge — обязательное (план §4). */
+.profiles__warning {
+  max-width: 60ch;
+  padding: var(--s2) var(--s3);
+  border-radius: var(--r-sm);
+  background: var(--st-warning-bg);
+  color: var(--st-warning-text);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+}
+
+/* Действия: Install — primary (акцент), статус рядом (aria-live). */
+.profiles__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  min-width: 0;
+}
+
+.profiles__button {
+  flex: 0 0 auto;
+  height: 28px;
+  padding: 0 var(--s3);
+  border-radius: var(--r-sm);
+  color: var(--text-2);
+  background: var(--bg-3);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  white-space: nowrap;
+  transition: background var(--t-fast), color var(--t-fast);
+}
+.profiles__button:hover:not(:disabled) {
+  background: var(--line-strong);
+  color: var(--text);
+}
+.profiles__button:disabled {
+  color: var(--text-muted);
+  cursor: default;
+}
+
+.profiles__button--primary {
+  color: var(--text-invert);
+  background: var(--brand);
+}
+.profiles__button--primary:hover:not(:disabled) {
+  background: var(--brand-hover);
+  color: var(--text-invert);
+}
+.profiles__button--primary:active:not(:disabled) {
+  background: var(--brand-active);
+}
+
+.profiles__status {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-3);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+}
+.profiles__status--ok {
+  color: var(--st-success-text);
+}
+.profiles__status--danger {
+  color: var(--st-danger-text);
+}
+
+/* Uninstall: выбор бэкапа + кнопка восстановления. */
+.profiles__uninstall {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+  padding: var(--s3);
+  border-radius: var(--r-md);
+  background: var(--bg-2);
+  box-shadow: var(--hl-top);
+}
+
+.profiles__backup-label {
+  color: var(--text-2);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+}
+
+.profiles__backup-select {
+  height: 28px;
+  padding: 0 var(--s2);
+  border-radius: var(--r-sm);
+  background: var(--bg-3);
+  color: var(--text);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+}
+
+/* Узкая область: карточка и превью складываются в колонку. */
+@media (max-width: 900px) {
+  .profiles__body {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════
+   A11y-фикс §6 доступности (audit): контраст диалога «Новая сессия»
+   ═══════════════════════════════════════════════════════════ */
+
+/* У `dialog.newsession` не было стилей вовсе: UA-фон <dialog> белый, а цвет
+   текста наследуется из body (--text, #e8ecf3 в тёмной теме) — контраст
+   1.18:1, текст нечитаем (WCAG 1.4.3, критично). Минимальная токен-тема по
+   образцу `dialog.switcher` (§7); полная визуальная полировка newsession —
+   отдельной волной (передано оркестратору). Анимаций нет — prefers-reduced-
+   motion не затронут. */
+dialog.newsession {
+  width: min(440px, calc(100vw - 2 * var(--s6)));
+  margin: auto;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-lg);
+  background: var(--bg-2);
+  color: var(--text);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+dialog.newsession::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background: color-mix(in srgb, var(--bg) 55%, transparent);
+}
+
+.newsession__title {
+  margin: 0;
+  padding: var(--s3) var(--s4) 0;
+  color: var(--text);
+  font: 500 var(--fs-head) / var(--lh-head) var(--font-ui);
+}
+
+.newsession__form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+  padding: var(--s3) var(--s4) var(--s4);
+}
+
+.newsession__label {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s1);
+}
+
+.newsession__label-text {
+  color: var(--text-2);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+}
+
+.newsession__input,
+.newsession__select {
+  height: 32px;
+  padding: 0 var(--s2);
+  border: 0;
+  border-radius: var(--r-sm);
+  background: var(--bg-3);
+  color: var(--text);
+  font: 400 var(--fs-body) / var(--lh-body) var(--font-ui);
+}
+.newsession__input::placeholder {
+  color: var(--text-3);
+}
+/* Ошибка поля — и текстом (aria-live), и рамкой: не только цветом значения. */
+.newsession__input[aria-invalid='true'] {
+  box-shadow: inset 0 0 0 1px var(--st-danger-text);
+}
+
+.newsession__error {
+  color: var(--st-danger-text);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+}
+
+.newsession__hint {
+  color: var(--text-muted);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+}
+
+.newsession__submit {
+  align-self: flex-start;
+  height: 30px;
+  padding: 0 var(--s3);
+  border-radius: var(--r-sm);
+  background: var(--btn-primary-bg);
+  color: var(--btn-primary-fg);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+}
+.newsession__submit:hover {
+  background: var(--brand-hover);
+}
+.newsession__submit:active {
+  background: var(--brand-active);
+}

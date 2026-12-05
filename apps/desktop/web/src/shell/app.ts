@@ -48,6 +48,9 @@ import { renderTree, type TreeController } from './tree';
 import { initTheme, currentTheme, toggleTheme } from './theme';
 import { createSwitcher, cycleIndex, findSession, toSwitcherItems } from './switcher';
 import { buildStatusSegments, renderStatusbar } from './statusbar';
+import { createUsageScreen } from './usage';
+import { createProfilesScreen } from './profiles';
+import { planRestore, type RestoreItem } from './restore';
 
 /** Что даёт фабрика терминала: xterm + fit (+ размер бокса для диагностики). */
 export interface TerminalFactoryHandle {
@@ -82,6 +85,14 @@ export interface AppOptions {
    * В продакшене выключено (`import.meta.env.DEV`).
    */
   autoOpenFirstSession?: boolean;
+  /**
+   * Восстанавливать открытые вкладки из снимка при старте (шаг 2 MVP, §2
+   * «Восстановление»). План считает `planRestore` (restore.ts): корневые
+   * сессии вкладок-терминалов в порядке `snapshot.tabs`. Точку входа `main.ts`
+   * опция включена всегда; тесты каркаса её не передают и стартуют с чистой
+   * доски, чтобы сценарии хоткеев/вкладок не зависели от фикстуры.
+   */
+  restoreTabs?: boolean;
 }
 
 /** Открытая панель: таб-стрип + терминал. Живёт до закрытия сессии (И1). */
@@ -175,22 +186,36 @@ export async function startApp(root: HTMLElement, ipc: VsIpc, options: AppOption
   searchLabel.append(searchIconWrap, searchInput, el('kbd', 'kbd search__kbd', 'Mod+F'));
   searchRow.appendChild(searchLabel);
 
-  // Разделы приложения: Usage и Profiles появятся после v0.1 — до тех пор это
-  // честные заглушки: aria-disabled + бейдж «скоро», без клика-обманки.
-  const navItems: Array<{ label: string; icon: () => SVGElement }> = [
+  // Разделы приложения (шапка): Usage (план §3 «Экран Usage») и Profiles
+  // (шаг 4 MVP §4 — экран установки паков) уже живые — клик переключает
+  // основную область; `soon` остаётся для будущих честных заглушек
+  // (aria-disabled + бейдж «скоро», без клика-обманки).
+  const navItems: Array<{
+    label: string;
+    icon: () => SVGElement;
+    soon?: boolean;
+    screen?: 'profiles';
+  }> = [
     { label: 'Usage', icon: clockIcon },
-    { label: 'Profiles', icon: contextIcon },
+    { label: 'Profiles', icon: contextIcon, screen: 'profiles' },
   ];
   const nav = el('nav', 'nav');
   nav.setAttribute('aria-label', 'Разделы');
+  const navButtons = new Map<string, HTMLButtonElement>();
   for (const item of navItems) {
     const button = el('button', 'nav__item');
     button.type = 'button';
-    button.setAttribute('aria-disabled', 'true');
+    if (item.soon === true) button.setAttribute('aria-disabled', 'true');
+    if (item.screen !== undefined) {
+      button.dataset['screen'] = item.screen;
+      button.setAttribute('aria-pressed', 'false');
+    }
     const iconWrap = el('span', 'nav__icon');
     iconWrap.setAttribute('aria-hidden', 'true');
     iconWrap.appendChild(item.icon());
-    button.append(iconWrap, el('span', 'nav__label', item.label), el('span', 'nav__soon', 'скоро'));
+    button.append(iconWrap, el('span', 'nav__label', item.label));
+    if (item.soon === true) button.appendChild(el('span', 'nav__soon', 'скоро'));
+    navButtons.set(item.label, button);
     nav.appendChild(button);
   }
 
@@ -298,16 +323,93 @@ export async function startApp(root: HTMLElement, ipc: VsIpc, options: AppOption
       setSearchOpen(false);
     }
   });
-  nav.querySelectorAll<HTMLButtonElement>('.nav__item').forEach((button) => {
-    button.addEventListener('click', () => {
-      showProblem({
-        code: 'Internal',
-        message: `${button.textContent ?? 'раздел'}: экрана в v0.1 нет, нарисован в макете (design/prototype)`,
-        retryable: false,
-        detail: null,
-      });
-    });
+  // ── экран Usage (план §3): секция в .workspace, панели прячем hidden-ом ──
+  // Экран Usage — не модал: большая секция в `.workspace`. Пока она открыта,
+  // панели и плейсхолдер спрятаны через `element.hidden` — тот же механизм,
+  // которым `activate()` меняет вид. Возврат — кнопка «Назад к сессиям» в
+  // самом экране или Esc (слушает контроллер); панели восстанавливает каркас.
+  let usagePrevSessionId: string | null = null;
+  const usageScreen = createUsageScreen({
+    onClose: () => {
+      // Панели возвращает каркас, а не контроллер: только он владеет
+      // картой панелей и `activate()`. Панелей нет — пустое состояние,
+      // как после Ctrl+W на последней вкладке.
+      const restore = usagePrevSessionId !== null ? panes.get(usagePrevSessionId) ?? null : null;
+      const target = restore ?? [...panes.values()][0] ?? null;
+      if (target !== null) {
+        activate(target);
+      } else {
+        placeholder.hidden = false;
+        tree?.select(null);
+        refreshStatusbar();
+        scheduleDiag();
+      }
+      usagePrevSessionId = null;
+    },
   });
+  workspace.appendChild(usageScreen.element);
+
+  /** Usage: спрятать панели/плейсхолдер и показать экран токенов. */
+  const openUsageView = (): void => {
+    if (current === null || usageScreen.isOpen()) return;
+    usagePrevSessionId = [...panes.values()].find((pane) => !pane.element.hidden)?.sessionId ?? null;
+    for (const pane of panes.values()) pane.element.hidden = true;
+    placeholder.hidden = true;
+    usageScreen.open(current);
+  };
+
+  navButtons.get('Usage')?.addEventListener('click', openUsageView);
+
+  // ── экран Profiles (шаг 4 MVP §4): секция в .workspace, как Usage ────────
+  // Экран установки паков: превью diff, Install/Uninstall с бэкапом
+  // (`shell/profiles.ts`). Панели прячем тем же `element.hidden`, возврат —
+  // кнопка в nav (повторный клик) или открытие сессии из дерева.
+  let profilesPrevSessionId: string | null = null;
+  const profilesNavButton = navButtons.get('Profiles') ?? null;
+  const paintProfilesNav = (open: boolean): void => {
+    profilesNavButton?.classList.toggle('is-active', open);
+    profilesNavButton?.setAttribute('aria-pressed', String(open));
+  };
+  const profilesScreen = createProfilesScreen({
+    port: ipc,
+    onProblem: showProblem,
+    onClose: () => {
+      // Панели возвращает каркас (владелец карты панелей и `activate()`):
+      // панель до экрана → activate, панелей нет → пустое состояние.
+      const restore =
+        profilesPrevSessionId !== null ? panes.get(profilesPrevSessionId) ?? null : null;
+      const target = restore ?? [...panes.values()][0] ?? null;
+      if (target !== null) {
+        activate(target);
+      } else {
+        placeholder.hidden = false;
+        tree?.select(null);
+        refreshStatusbar();
+        scheduleDiag();
+      }
+      profilesPrevSessionId = null;
+      paintProfilesNav(false);
+    },
+  });
+  workspace.appendChild(profilesScreen.element);
+
+  /** Profiles: спрятать панели/плейсхолдер/Usage и показать экран паков. */
+  const openProfilesView = (): void => {
+    // Повторный клик по разделу — возврат к панелям (как Esc у Usage).
+    if (profilesScreen.isOpen()) {
+      profilesScreen.close();
+      return;
+    }
+    if (usageScreen.isOpen()) usageScreen.close();
+    profilesPrevSessionId =
+      [...panes.values()].find((pane) => !pane.element.hidden)?.sessionId ?? null;
+    for (const pane of panes.values()) pane.element.hidden = true;
+    placeholder.hidden = true;
+    profilesScreen.open();
+    paintProfilesNav(true);
+  };
+
+  navButtons.get('Profiles')?.addEventListener('click', openProfilesView);
 
   // Демон/rpc уехали в сегменты статусбара (refreshStatusbar); здесь остаются
   // только часы снимка — подпись «когда доска обновлялась последний раз».
@@ -448,6 +550,11 @@ export async function startApp(root: HTMLElement, ipc: VsIpc, options: AppOption
 
   const openSession = async (session: Session): Promise<void> => {
     if (disposed) return;
+    // Клик по сессии дерева «за спиной» Usage возвращает вид панелей (план §3):
+    // иначе панель открылась бы поверх открытого экрана токенов. Экран
+    // Profiles (§4) закрывается по той же причине.
+    if (usageScreen.isOpen()) usageScreen.close();
+    if (profilesScreen.isOpen()) profilesScreen.close();
     try {
       await openPane(session);
     } catch (error) {
@@ -470,6 +577,27 @@ export async function startApp(root: HTMLElement, ipc: VsIpc, options: AppOption
         } catch {
           // пробуем следующую: сессию мог занять другой процесс
         }
+      }
+    }
+  };
+
+  /**
+   * Восстановление вкладок (шаг 2 MVP §2): панели, открытые до перезапуска,
+   * монтируются обычным `openPane` — бэкенд переиспользует отреспавненную
+   * панель демона (crash-recovery S4, инвариант 2), второго процесса не
+   * появляется. Порядок — из плана (Ctrl+Tab циклит панели в нём); отказ
+   * одной панели (лиз занял чужой процесс, сессия исчезла) не мешает
+   * остальным — как в `autoOpen`, молча (риск R-2).
+   */
+  const restorePanes = async (plan: readonly RestoreItem[]): Promise<void> => {
+    for (const item of plan) {
+      if (disposed || current === null) return;
+      const session = current.sessions.find((candidate) => candidate.id === item.sessionId);
+      if (session === undefined) continue;
+      try {
+        await openPane(session);
+      } catch {
+        // панель не восстановилась — восстанавливаем остальные вкладки
       }
     }
   };
@@ -605,6 +733,11 @@ export async function startApp(root: HTMLElement, ipc: VsIpc, options: AppOption
     if (switcher.isOpen()) {
       switcher.update(toSwitcherItems(snapshot, (sessionId) => panes.has(sessionId)));
     }
+    // Экран Usage открыт — его таблица/бары тоже живут на board-событии
+    // (план §3: токены по сессиям и дням обновляются, пока экран открыт).
+    if (usageScreen.isOpen()) {
+      usageScreen.update(snapshot);
+    }
   };
 
   apply(await ipc.coreSnapshot());
@@ -634,9 +767,10 @@ export async function startApp(root: HTMLElement, ipc: VsIpc, options: AppOption
   window.addEventListener('resize', onWindowResize);
 
   const onKeydown = (event: KeyboardEvent): void => {
-    // Свитчер и диалог новой сессии модальны: пока они открыты, глобальные
-    // хоткеи молчат, иначе Ctrl+W закрыл бы панель за спиной оверлея.
-    if (switcher.isOpen() || newSessionDialog.isOpen()) return;
+    // Свитчер, диалог новой сессии и экран Usage модальны для хоткеев:
+    // пока они открыты, глобальные хоткеи молчат, иначе Ctrl+W закрыл бы
+    // панель за спиной оверлея/экрана.
+    if (switcher.isOpen() || newSessionDialog.isOpen() || usageScreen.isOpen() || profilesScreen.isOpen()) return;
     const action = hotkeyAction(event);
     if (action === null) return;
     event.preventDefault();
@@ -670,7 +804,14 @@ export async function startApp(root: HTMLElement, ipc: VsIpc, options: AppOption
   if (import.meta.env.DEV) diagTimer = setInterval(refreshDiag, 500);
   // Открытие не зависит от layout (fit всё равно повторяется после него), поэтому
   // запускаем сразу: так поведение детерминировано и не требует кадров.
-  if (options.autoOpenFirstSession === true && import.meta.env.DEV) void autoOpen();
+  // Шаг 2 MVP §2 «Восстановление»: сначала план вкладок из снимка (core их уже
+  // пережил рестарт), пусто — прежний dev-фолбэк autoOpen (`VITE_VS_AUTOOPEN`).
+  const restorePlan = current !== null ? planRestore(current) : [];
+  if (restorePlan.length > 0 && options.restoreTabs === true) {
+    void restorePanes(restorePlan);
+  } else if (options.autoOpenFirstSession === true && import.meta.env.DEV) {
+    void autoOpen();
+  }
 
   const handle: AppHandle = {
     ipc,
@@ -698,6 +839,8 @@ export async function startApp(root: HTMLElement, ipc: VsIpc, options: AppOption
       panes.clear();
       switcher.destroy();
       newSessionDialog.destroy();
+      usageScreen.destroy();
+      profilesScreen.destroy();
       tree?.destroy();
       tree = null;
       root.replaceChildren();

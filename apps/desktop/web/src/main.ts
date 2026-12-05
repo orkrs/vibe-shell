@@ -18,9 +18,12 @@ if (root === null) {
 void (async () => {
   try {
     const ipc = await connect();
-    // `VITE_VS_AUTOOPEN=1` (есть в `.env.mock`) открывает первую «спокойную» сессию —
-    // удобно для `dev:mock` и скриншотов без мыши. В продакшене флага нет.
+    // Шаг 2 MVP §2 «Восстановление»: вкладки, открытые до перезапуска
+    // приложения, монтируются заново из снимка (панели пережили рестарт в демоне).
+    // `VITE_VS_AUTOOPEN=1` (есть в `.env.mock`) — фолбэк на первую «спокойную»
+    // сессию, когда восстанавливать нечего: удобно для скриншотов без мыши.
     const app = await startApp(root, ipc, {
+      restoreTabs: true,
       autoOpenFirstSession: import.meta.env.VITE_VS_AUTOOPEN === '1',
     });
     window.addEventListener('beforeunload', () => app.dispose(), { once: true });

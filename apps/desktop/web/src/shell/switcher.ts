@@ -15,7 +15,7 @@
  */
 
 import type { Session, SessionId, WorkspaceSnapshot } from '../contracts';
-import { firstLine, formatTime, sessionTone, type StatusTone } from './tree';
+import { firstLine, formatTime, sessionTone, statusLabel, type StatusTone } from './tree';
 
 /** Строка свитчера: всё, что нужно нарисовать, без знания про DOM/IPC. */
 export interface SwitcherItem {
@@ -25,6 +25,8 @@ export interface SwitcherItem {
   project: string;
   time: string;
   tone: StatusTone;
+  /** Текстовая метка статуса («работает»/«простой»…) — a11y: не только цветом. */
+  status: string;
   /** Панель этой сессии уже открыта (маркер «открыта»). */
   open: boolean;
   updatedAtMs: number;
@@ -49,6 +51,7 @@ export function toSwitcherItems(
       project: projectNames.get(session.project_id) ?? session.project_id,
       time: formatTime(session.updated_at_ms),
       tone: sessionTone(session),
+      status: statusLabel(session.status.status),
       open: isOpen(session.id),
       updatedAtMs: session.updated_at_ms,
     });
@@ -192,7 +195,10 @@ export function createSwitcher(handlers: SwitcherHandlers): SwitcherController {
 
       const dot = document.createElement('span');
       dot.className = `dot dot--${item.tone}`;
-      dot.setAttribute('aria-hidden', 'true');
+      // Тон — это цвет; статус обязан звучать и текстом (a11y: не только
+      // цветом). Приём тот же, что в `tree.ts`: точка — `role=img` с подписью.
+      dot.setAttribute('role', 'img');
+      dot.setAttribute('aria-label', item.status);
 
       const body = document.createElement('div');
       body.className = 'switcher__option-body';

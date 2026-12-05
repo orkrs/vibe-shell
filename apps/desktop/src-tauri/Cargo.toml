@@ -36,6 +36,12 @@ serde.workspace = true
 serde_json.workspace = true
 base64.workspace = true
 thiserror.workspace = true
+# Шаг 4 MVP §4: merge config.toml. Ручной разбор TOML (многострочные массивы,
+# quoted-ключи `[models."alias"]`) — верный способ молча испортить конфиг
+# пользователя, поэтому берём стандартный крейт. `toml` уже есть в графе
+# зависимостей workspace (транзитивно от tauri) — новых пакетов в lock не
+# появляется; `preserve_order` держит порядок ключей «примерно как был».
+toml = { version = "1.2.3", features = ["preserve_order"] }
 
 # Tauri 2. ADR-0003: плагины `shell`/`fs`/`process`/`http` не подключаются —
 # отсюда отсутствие `tauri-plugin-*` в зависимостях, а не «забыли добавить».

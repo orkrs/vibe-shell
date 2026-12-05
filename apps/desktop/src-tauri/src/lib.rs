@@ -9,11 +9,12 @@
 //! | Файл | Ответственность |
 //! |---|---|
 //! | [`config`] | пути из окружения (`VIBE_HOME` только чтение, §10.4) |
-//! | [`commands`] | 16 `#[tauri::command]` ровно по §4.9 |
+//! | [`commands`] | 20 `#[tauri::command]`: §4.9 + профили (шаг 4 MVP §4) |
 //! | [`core_link`] | **единственное** место вызовов `AppCore` (§4.8) |
 //! | [`stream`] | канал терминала: `InvokeResponseBody::Raw` для байт |
 //! | [`events`] | мост `vs://board`, `vs://status`, `vs://health`, `vs://exit`, `vs://subagents` |
 //! | [`dto`] | формы JSON границы APP → WEB |
+//! | [`profiles`] | шаг 4 MVP §4: паки, превью, install с бэкапом, uninstall |
 //! | [`ctx`] | `tauri::State<AppCtx>` |
 //!
 //! ## Границы (ADR-0003)
@@ -37,6 +38,7 @@ pub mod ctx;
 pub mod dto;
 pub mod error;
 pub mod events;
+pub mod profiles;
 pub mod stream;
 
 pub use config::{AppConfig, ConfigError};
@@ -106,6 +108,10 @@ pub fn run() -> Result<(), AppError> {
             commands::set_pin,
             commands::set_alias,
             commands::subagent_interrupt,
+            commands::profiles_pack,
+            commands::profiles_preview,
+            commands::profiles_install,
+            commands::profiles_uninstall,
         ])
         .run(tauri::generate_context!())
         .map_err(AppError::from)

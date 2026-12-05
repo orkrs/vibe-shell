@@ -1,8 +1,9 @@
 //! DTO границы APP → WEB (§4.9).
 //!
 //! `Capabilities` и `OpenResult` живут в `vs-core` (§4.8) и отдаются как есть.
-//! Здесь только `SnapshotDto` (то, что §4.9 называет типом APP) и `ExitDto`
-//! (`vs-pty::ExitInfo` без зависимости на `vs-pty`).
+//! Здесь — `SnapshotDto` (то, что §4.9 называет типом APP), `ExitDto`
+//! (`vs-pty::ExitInfo` без зависимости на `vs-pty`) и DTO экрана Profiles
+//! (шаг 4 плана MVP §4): в контракт `vs-model` они не входят.
 //!
 //! Форма `SnapshotDto` — та, которую читает `apps/desktop/web/src/ipc.ts`
 //! (WEB-TERM): `{ansi_b64: string, rows, cols, truncated, reason}`, где `reason`
@@ -54,6 +55,67 @@ pub struct ExitDto {
     pub code: Option<i32>,
     /// Сигнал, если процесс убит.
     pub signal: Option<i32>,
+}
+
+// ── Экран Profiles (шаг 4 плана MVP, docs/14-mvp-plan.md §4) ────────────────
+//
+// Эти DTO — граница APP → WEB, как `SnapshotDto`: в контракт `vs-model` они не
+// входят (проверка `scripts/check-contracts.mjs` их не видит и не должна).
+// Владелец значений — `src/profiles.rs`; формы повторяет `src/ipc.ts` (WEB).
+
+/// Агент пака: имя профиля и карточка для списка на экране Profiles.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PackAgentDto {
+    /// Имя профиля (`vibe --agent <name>`).
+    pub name: String,
+    /// `display_name` из TOML агента (фолбэк — имя файла).
+    pub display_name: String,
+    /// Краткое описание (лимит Vibe: 1–300 символов).
+    pub description: String,
+}
+
+/// Промпт пака: `system_prompt_id` → `~/.vibe/prompts/<id>.md`.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PackPromptDto {
+    /// Идентификатор промпта (стем имени файла).
+    pub id: String,
+}
+
+/// Один пак для экрана Profiles.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PackDto {
+    /// Имя пака (каталог в `packs/`).
+    pub name: String,
+    /// Первый абзац README пака.
+    pub about: String,
+    /// Агенты пака, отсортированы по имени.
+    pub agents: Vec<PackAgentDto>,
+    /// Промпты пака.
+    pub prompts: Vec<PackPromptDto>,
+    /// Сырой текст `config-snippet.toml` (превью сниппета в UI).
+    pub snippet: String,
+}
+
+/// Бэкап одной установки (для Uninstall): каталог в `~/.vibe-shell/backups/`.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct BackupDto {
+    /// Имя каталога бэкапа; его же принимает `profiles_uninstall`.
+    pub ts: String,
+    /// Какой пак ставился.
+    pub pack: String,
+    /// Момент установки, unix-миллисекунды.
+    pub created_at_ms: u64,
+    /// Затронутые файлы (пути относительно `~/.vibe`).
+    pub files: Vec<String>,
+}
+
+/// Ответ `profiles_pack`: паки для установки + бэкапы для восстановления.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ProfilesDto {
+    /// Паки из каталога `packs/`.
+    pub packs: Vec<PackDto>,
+    /// Бэкапы, новые сверху.
+    pub backups: Vec<BackupDto>,
 }
 
 #[cfg(test)]
@@ -142,5 +204,41 @@ mod tests {
                 signal: None
             }
         );
+    }
+
+    #[test]
+    fn profiles_dto_json_shape_is_stable() {
+        // Форма обязана совпадать с `ProfilesListing` из `apps/desktop/web/src/ipc.ts`:
+        // ключи snake_case, как у `SnapshotDto`.
+        let dto = ProfilesDto {
+            packs: vec![PackDto {
+                name: "default".to_string(),
+                about: "Профили экономии".to_string(),
+                agents: vec![PackAgentDto {
+                    name: "scout".to_string(),
+                    display_name: "Скаут".to_string(),
+                    description: "Только чтение".to_string(),
+                }],
+                prompts: vec![PackPromptDto {
+                    id: "orchestrator".to_string(),
+                }],
+                snippet: "disabled_tools = []".to_string(),
+            }],
+            backups: vec![BackupDto {
+                ts: "20261205T120000Z-123".to_string(),
+                pack: "default".to_string(),
+                created_at_ms: 1_796_472_000_123,
+                files: vec!["config.toml".to_string()],
+            }],
+        };
+        let json = serde_json::to_string(&dto).expect("serialize");
+        assert!(json.contains(r#""packs":[{"name":"default""#), "{json}");
+        assert!(json.contains(r#""display_name":"Скаут""#), "{json}");
+        assert!(
+            json.contains(r#""backups":[{"ts":"20261205T120000Z-123""#),
+            "{json}"
+        );
+        let back: ProfilesDto = serde_json::from_str(&json).expect("deserialize");
+        assert_eq!(back, dto);
     }
 }

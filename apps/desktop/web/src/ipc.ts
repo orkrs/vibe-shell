@@ -69,6 +69,48 @@ export interface ExitInfo {
   signal: number | null;
 }
 
+// ---- DTO экрана Profiles (шаг 4 MVP §4; DTO живут в Rust `src/dto.rs`,
+// в контракт vs-model не входят — поэтому и здесь, а не в contracts.ts) ----
+
+/** Агент пака: имя профиля (`vibe --agent <name>`) и карточка для списка. */
+export interface PackAgent {
+  name: string;
+  display_name: string;
+  description: string;
+}
+
+/** Промпт пака: `system_prompt_id` → `~/.vibe/prompts/<id>.md`. */
+export interface PackPrompt {
+  id: string;
+}
+
+/** Один пак профилей из каталога `packs/`. */
+export interface Pack {
+  name: string;
+  /** Первый абзац README пака. */
+  about: string;
+  agents: PackAgent[];
+  prompts: PackPrompt[];
+  /** Сырой текст `config-snippet.toml`. */
+  snippet: string;
+}
+
+/** Бэкап одной установки (для Uninstall): каталог `~/.vibe-shell/backups/<ts>/`. */
+export interface PackBackup {
+  /** Имя каталога; его же принимает `profilesUninstall`. */
+  ts: string;
+  pack: string;
+  created_at_ms: number;
+  /** Затронутые файлы (пути относительно `~/.vibe`). */
+  files: string[];
+}
+
+/** Ответ `profiles_pack`: паки + бэкапы. */
+export interface ProfilesListing {
+  packs: Pack[];
+  backups: PackBackup[];
+}
+
 /** Кусок вывода панели: `seq` — монотонный номер от демона, если APP его отдаёт. */
 export interface PaneChunk {
   seq: number | null;
@@ -111,6 +153,17 @@ export interface VsIpc extends TerminalPort {
   setPin(sessionId: SessionId, pinned: boolean): Promise<void>;
   setAlias(sessionId: SessionId, alias: string | null): Promise<void>;
   subagentInterrupt(child: SessionId): Promise<void>;
+  /**
+   * Экран Profiles (шаг 4 MVP §4). `profilesInstall` — единственный путь
+   * записи в `~/.vibe` (по явному клику, с бэкапом на стороне Rust).
+   */
+  profilesPack(): Promise<ProfilesListing>;
+  /** Diff-подобное превью установки пака (маркеры `[+]`/`[~]`/`[=]`). */
+  profilesPreview(pack: string): Promise<string>;
+  /** Установка пака; возвращает имя созданного бэкапа (ts). */
+  profilesInstall(pack: string): Promise<string>;
+  /** Восстановление из бэкапа `<ts>`. */
+  profilesUninstall(ts: string): Promise<void>;
   /** Подписка на `vs://*`; возвращает функцию отписки. */
   subscribe(handler: (event: VsEvent) => void): Promise<() => void>;
 }
@@ -259,6 +312,10 @@ async function createTauriIpc(): Promise<VsIpc> {
     setPin: (sessionId, pinned) => call<void>('set_pin', { sessionId, pinned }),
     setAlias: (sessionId, alias) => call<void>('set_alias', { sessionId, alias }),
     subagentInterrupt: (child) => call<void>('subagent_interrupt', { child }),
+    profilesPack: () => call<ProfilesListing>('profiles_pack'),
+    profilesPreview: (pack) => call<string>('profiles_preview', { pack }),
+    profilesInstall: (pack) => call<string>('profiles_install', { pack }),
+    profilesUninstall: (ts) => call<void>('profiles_uninstall', { ts }),
     terminalStream: async (pane, onChunk, onExit) => {
       const channel = new Channel<unknown>();
       let closed = false;
