@@ -590,22 +590,113 @@ def session_of_path(path: str) -> str | None:
     return None
 
 
-def attribute(changes: list[mk.Change], live: dict[str, int]) -> tuple[list[mk.Change], list[tuple[mk.Change, int]]]:
-    """Разделить изменения на «объяснены живой сессией» и «наши нарушения».
+def is_vibe_pid(pid: int) -> bool:
+    """pid жив и это процесс Vibe: comm = vibe, vibe-rs, vibe-app-server, ..."""
+    if not pid_alive(pid):
+        return False
+    try:
+        comm = Path(f"/proc/{pid}/comm").read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return False
+    return comm.strip().startswith("vibe")
 
-    Объяснением считается ТОЛЬКО изменение внутри `unified/<id>/`, если у этой
-    сессии есть живой лиз: журнал, chunks, generations, listing-summary пишет
-    сама сессия. Всё остальное — `active/` (в том числе lock.json), `plugins/`,
-    `continue-pointers/`, каталоги сессий без живого лиза, корень дерева —
-    нарушение, потому что наш код под ~/.vibe не пишет вообще.
+
+def vibe_owner_pids(live: dict[str, int]) -> set[int]:
+    """Живые лизы, удерживаемые процессом Vibe (comm начинается с «vibe»).
+
+    Лиз с pid стороннего процесса (например, самопроверка скриптов под
+    python3) живым Vibe не считаем: whitelist его записей не включается.
+    """
+    return {pid for pid in live.values() if is_vibe_pid(pid)}
+
+
+# Пути, которые пишет сам Vibe, а не конкретная сессия: лизы `active/`,
+# continue-указатели, blob'ы и данные плагинов, мета-лизы хранилища.
+
+
+def _live_vibe_path(path: str) -> bool:
+    """Путь, который мог написать только сам Vibe (не наша сторона)."""
+    parts = path.split("/")
+    if parts and parts[0] in ("active", "continue-pointers", "plugins"):
+        return True
+    # мета-лизы хранилища в корне `unified/`: `.vibe-meta-<NN>.lock`
+    return len(parts) == 2 and parts[0] == "unified" and parts[1].startswith(".vibe-meta-")
+
+
+def looks_like_vibe_session(tree: Path, sid: str) -> bool:
+    """Каталог `unified/<sid>/` — связная сессия Vibe (видно её метаданные).
+
+    Сессия, начавшаяся и закончившаяся между двумя снимками, живого лиза уже
+    не имеет, но её каталог создал сам Vibe. Доказательство связности:
+      * `meta.json` (корневые сессии): session_id == <sid>;
+      * `listing-summary.json` (дочерние сессии): entry.session_id == <sid>.
+    Наш код под ~/.vibe не пишет вообще, поэтому полный, связный каталог
+    сессии — письмо Vibe; отдельный «мусорный» файл им не считается.
+    """
+    root = tree / "unified" / sid
+    try:
+        meta = json.loads((root / "meta.json").read_text(encoding="utf-8"))
+        if isinstance(meta, dict) and meta.get("session_id") == sid:
+            return True
+    except (OSError, ValueError):
+        pass
+    try:
+        listing = json.loads((root / "listing-summary.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return False
+    entry = listing.get("entry") if isinstance(listing, dict) else None
+    return isinstance(entry, dict) and entry.get("session_id") == sid
+
+
+def attribute(
+    changes: list[mk.Change],
+    live: dict[str, int],
+    tree: Path | None = None,
+    vibe_live: set[int] | None = None,
+) -> tuple[list[mk.Change], list[tuple[mk.Change, int]]]:
+    """Разделить изменения на «объяснены живым Vibe» и «наши нарушения».
+
+    Объяснением считается:
+      1. изменение внутри `unified/<id>/` сессии с живым лизом — журнал,
+         chunks, generations, listing-summary пишет сама сессия;
+      2. изменение внутри `unified/<id>/` без лиза, если это связная сессия
+         Vibe (meta.json / listing-summary.json с совпадающим session_id) и
+         живой лиз удерживает процесс Vibe: сессия успела начаться и
+         закончиться между снимками, её лиза в `active/` уже нет;
+      3. изменение в `active/`, `continue-pointers/`, `plugins/` и мета-лизах
+         `unified/.vibe-meta-*.lock`, если живой лиз удерживает процесс Vibe
+         (comm = vibe/vibe-rs/vibe-app-server): лизы дочерних сессий,
+         continue-указатели и данные плагинов пишет сам Vibe.
+
+    «Свежий mtime» как признак не используется: у файла нельзя надёжно
+    узнать процесс-владельца, а свежесть относительно устаревшего снимка
+    объяснила бы вообще любое изменение. Надёжный признак — сам живой
+    процесс Vibe, удерживающий лиз (pid из `active/*.lock.json`, comm в
+    /proc/<pid>/comm начинается с «vibe»).
+
+    Всё остальное — нарушение: корень дерева, файлы в `unified/` вне
+    сессий, «мусор» в каталогах сессий, любые записи без живого Vibe, —
+    потому что наш код под ~/.vibe не пишет вообще (кроме подтверждённых
+    кликом Install/Uninstall профилей — пока не реализованы и whitelist'ями
+    не считаются).
     """
     violations: list[mk.Change] = []
     explained: list[tuple[mk.Change, int]] = []
+    vibe_pids = sorted(vibe_live or set())
     for change in changes:
         sid = session_of_path(change.path)
         pid = live.get(sid) if sid is not None else None
         if pid is not None and change.path.startswith("unified/"):
             explained.append((change, pid))
+        elif (
+            vibe_pids
+            and tree is not None
+            and sid is not None
+            and looks_like_vibe_session(tree, sid)
+        ):
+            explained.append((change, vibe_pids[0]))
+        elif vibe_pids and _live_vibe_path(change.path):
+            explained.append((change, vibe_pids[0]))
         else:
             violations.append(change)
     return violations, explained
@@ -721,7 +812,7 @@ def cmd_check(args: argparse.Namespace) -> int:
 
     explained: list[tuple[mk.Change, int]] = []
     if changes and not args.strict:
-        changes, explained = attribute(changes, live)
+        changes, explained = attribute(changes, live, tree, vibe_owner_pids(live))
 
     if not changes:
         verdict = "OK untouched"
@@ -732,9 +823,9 @@ def cmd_check(args: argparse.Namespace) -> int:
             print(f"{verdict}: наших записей нет ({len(files)} файлов, {total}, снимок от {stamp})")
             if explained:
                 pids = sorted({pid for _change, pid in explained})
-                print(f"  объяснено живыми сессиями: {len(explained)} изменени(й) в "
-                      f"unified/<id>/ у pid {', '.join(str(pid) for pid in pids[:6])}"
-                      f"{' …' if len(pids) > 6 else ''}")
+                print(f"  объяснено живым Vibe: {len(explained)} изменени(й) у pid "
+                      f"{', '.join(str(pid) for pid in pids[:6])}{' …' if len(pids) > 6 else ''} "
+                      f"(unified/<id>/ живых и закрытых сессий, active/, continue-pointers/, plugins/)")
                 for change, pid in explained[:limit]:
                     print(f"    pid {pid:<8} {change.kind:<8} {change.path} — {change.detail}")
                 if len(explained) > limit:
@@ -745,16 +836,16 @@ def cmd_check(args: argparse.Namespace) -> int:
         print(f"FAIL untouched: {len(changes)} изменени(й) под {disp(tree)} — режим --strict, "
               f"любое изменение считается провалом (снимок от {stamp}: {disp(compare_path)})")
     else:
-        print(f"FAIL untouched: {len(changes)} изменени(й) под {disp(tree)}, не объяснённых живой сессией "
+        print(f"FAIL untouched: {len(changes)} изменени(й) под {disp(tree)}, не объяснённых живым Vibe "
               f"(снимок от {stamp}: {disp(compare_path)})")
     for change in changes[:limit]:
         print(f"  {change.kind:<8} {change.path} — {change.detail}")
     if len(changes) > limit:
         print(f"  … ещё {len(changes) - limit} (полный список: --max-report 0)")
-    print("  наш код под ~/.vibe не пишет: журнал/лиз/каталог могли изменить живая сессия без лиза, "
+    print("  наш код под ~/.vibe не пишет: изменение мог сделать живой Vibe без лиза, "
           "тест с VIBE_SHELL_LIVE=1 или сторонний процесс")
     if explained:
-        print(f"  отдельно: {len(explained)} изменени(й) в unified/<id>/ живых сессий — не считаются нарушением")
+        print(f"  отдельно: {len(explained)} изменени(й) объяснены живым Vibe — не считаются нарушением")
     return 1
 
 
@@ -1089,6 +1180,40 @@ def cmd_selftest(_args: argparse.Namespace) -> int:
         suite.check(
             any(change.path.startswith("plugins/") for change in violations),
             "атрибуция: новый каталог вне unified/ — нарушение",
+        )
+
+        # живой Vibe: лиз удерживает процесс с comm = vibe* (здесь — фиктивный
+        # pid), whitelist собственных записей Vibe включается
+        home = str(Path.home())
+        _dump_json(
+            tree / "unified" / FAKE_CHILD / "listing-summary.json",
+            _fake_session(FAKE_CHILD, "subagent", FAKE_ROOT, home + "/secret-proj", {"type": "idle"}),
+        )
+        sid_closed = "bbbbbbbb-cccc-dddd-eeee-ffffffffffff"
+        _dump_json(tree / "unified" / sid_closed / "meta.json", {"session_id": sid_closed})
+        _dump_text(tree / "unified" / sid_closed / "journal" / "0000000000000001.jsonl", "{}\n")
+        _dump_text(tree / "unified" / "not-a-session" / "stray.txt", "мусор\n")
+        _dump_text(tree / "CURRENT", "мусор\n")
+        changes = mk.compare_entries(base, mk.snapshot_tree(tree))
+        violations, explained = attribute(changes, live, tree, {os.getpid()})
+        expected = {
+            "unified/not-a-session",
+            "unified/not-a-session/stray.txt",
+            "CURRENT",
+        }
+        suite.check(
+            {change.path for change in violations} == expected,
+            "атрибуция: при живом Vibe объяснены active/, plugins/ и закрытые сессии",
+            f"нарушения: {sorted(change.path for change in violations)}",
+        )
+        suite.check(
+            any(change.path.startswith(f"unified/{sid_closed}/") for change, _pid in explained)
+            and any(change.path.startswith(f"unified/{FAKE_CHILD}/") for change, _pid in explained),
+            "атрибуция: закрытые сессии (meta.json и listing-summary.json) объяснены",
+        )
+        suite.check(
+            vibe_owner_pids({FAKE_ROOT: os.getpid()}) == set(),
+            "атрибуция: comm != vibe* не включает whitelist живого Vibe",
         )
 
         live_text = mk.render_marker(base, stamp, "logs/session", live)
