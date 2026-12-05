@@ -262,12 +262,13 @@ export interface Problem {
 
 /**
  * Режим открытия. Форма argv — по SP-3 (GO): `Resume` ⇒ `["--resume", id]`,
- * `Continue` ⇒ `["-c"]`, `New` ⇒ `[]`.
+ * `Continue` ⇒ `["-c"]`, `New` ⇒ `[]` либо `["--agent", name]` при выбранном
+ * профиле (MVP §2; `agent: null` — профиль по умолчанию).
  */
 export type OpenMode =
   | { Resume: { session_id: SessionId } }
   | { Continue: { cwd: string } }
-  | { New: { cwd: string } };
+  | { New: { cwd: string; agent: string | null } };
 
 /** Полное описание PTY-процесса (исполняет `vs-pty`, не фронт). */
 export interface PtySpec {
@@ -467,7 +468,7 @@ const ENUMS: Record<string, Record<string, Record<string, Spec> | null>> = {
   OpenMode: {
     Resume: { session_id: 'string' },
     Continue: { cwd: 'string' },
-    New: { cwd: 'string' },
+    New: { cwd: 'string', agent: 'string|null' },
   },
 };
 

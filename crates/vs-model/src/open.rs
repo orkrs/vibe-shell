@@ -3,7 +3,8 @@
 //! `PtySpec::for_mode` — единственное место, где решается argv для `vibe`.
 //! Точная форма флагов — NEEDS-SPIKE SP-3; до закрытия спайка разрешена
 //! единственная реализация: `Resume => ["--resume", id]`, `Continue => ["-c"]`,
-//! `New => []` (факт §5.4, план §5.3).
+//! `New => []` либо `["--agent", name]` при выбранном профиле (факт §5.4,
+//! план §5.3; `--agent <NAME>` существует в `vibe --help`, MVP §2).
 
 use crate::ids::SessionId;
 use crate::problem::{Problem, ProblemCode};
@@ -22,10 +23,13 @@ pub enum OpenMode {
         /// Рабочий каталог для процесса.
         cwd: String,
     },
-    /// Новая сессия в каталоге.
+    /// Новая сессия в каталоге; при выбранном профиле — `vibe --agent <NAME>`
+    /// (профили экономии из `packs/default/agents/`, MVP §2/§4).
     New {
         /// Рабочий каталог для процесса.
         cwd: String,
+        /// Профиль агента (`--agent`); `None` — профиль по умолчанию.
+        agent: Option<String>,
     },
 }
 
@@ -117,9 +121,21 @@ impl PtySpec {
                 check_cwd(cwd)?;
                 (vec!["-c".to_string()], cwd.clone())
             }
-            OpenMode::New { cwd } => {
+            OpenMode::New { cwd, agent } => {
                 check_cwd(cwd)?;
-                (Vec::new(), cwd.clone())
+                // SP-3: единственный необязательный флаг новой сессии — `--agent`.
+                let mut args = Vec::new();
+                if let Some(name) = agent {
+                    if name.trim().is_empty() {
+                        return Err(problem(
+                            ProblemCode::SpawnFailed,
+                            "new: empty agent name".to_string(),
+                        ));
+                    }
+                    args.push("--agent".to_string());
+                    args.push(name.clone());
+                }
+                (args, cwd.clone())
             }
         };
 
@@ -225,6 +241,7 @@ mod tests {
         let new = PtySpec::for_mode(
             &OpenMode::New {
                 cwd: "/home/u/proj2".to_string(),
+                agent: None,
             },
             (24, 80),
             &extra(),
@@ -232,6 +249,38 @@ mod tests {
         .unwrap();
         assert!(new.args.is_empty());
         assert_eq!(new.cwd, "/home/u/proj2");
+    }
+
+    #[test]
+    fn new_with_agent_argv() {
+        // Профиль экономии выбран → единственный допустимый флаг: `--agent NAME`.
+        let spec = PtySpec::for_mode(
+            &OpenMode::New {
+                cwd: "/home/u/proj2".to_string(),
+                agent: Some("orchestrator".to_string()),
+            },
+            (24, 80),
+            &extra(),
+        )
+        .unwrap();
+        assert_eq!(
+            spec.args,
+            vec!["--agent".to_string(), "orchestrator".to_string()]
+        );
+        assert_eq!(spec.cwd, "/home/u/proj2");
+
+        // Пустое имя профиля — типизированная проблема, а не молчаливый флаг.
+        let err = PtySpec::for_mode(
+            &OpenMode::New {
+                cwd: "/home/u/proj2".to_string(),
+                agent: Some("  ".to_string()),
+            },
+            (24, 80),
+            &extra(),
+        )
+        .unwrap_err();
+        assert_eq!(err.code, ProblemCode::SpawnFailed);
+        assert!(err.message.contains("agent"), "{}", err.message);
     }
 
     #[test]
@@ -246,6 +295,7 @@ mod tests {
         let err = PtySpec::for_mode(
             &OpenMode::New {
                 cwd: "".to_string(),
+                agent: None,
             },
             (24, 80),
             &extra(),
@@ -256,6 +306,7 @@ mod tests {
         let err = PtySpec::for_mode(
             &OpenMode::New {
                 cwd: "/home/u/proj1".to_string(),
+                agent: None,
             },
             (0, 80),
             &extra(),
@@ -268,6 +319,7 @@ mod tests {
         let err = PtySpec::for_mode(
             &OpenMode::New {
                 cwd: "/home/u/proj1".to_string(),
+                agent: None,
             },
             (24, 80),
             &no_bin,
@@ -281,6 +333,7 @@ mod tests {
         let spec = PtySpec::for_mode(
             &OpenMode::New {
                 cwd: "/home/u/proj1".to_string(),
+                agent: None,
             },
             (30, 100),
             &extra(),
@@ -310,6 +363,23 @@ mod tests {
         assert_eq!(
             serde_json::to_string(&cont).unwrap(),
             r#"{"Continue":{"cwd":"/home/u/p"}}"#
+        );
+        // Новая сессия: `agent` всегда в JSON (None → null) — фронт видит одно поле.
+        let new_default = OpenMode::New {
+            cwd: "/home/u/p".to_string(),
+            agent: None,
+        };
+        assert_eq!(
+            serde_json::to_string(&new_default).unwrap(),
+            r#"{"New":{"cwd":"/home/u/p","agent":null}}"#
+        );
+        let new_scout = OpenMode::New {
+            cwd: "/home/u/p".to_string(),
+            agent: Some("scout".to_string()),
+        };
+        assert_eq!(
+            serde_json::to_string(&new_scout).unwrap(),
+            r#"{"New":{"cwd":"/home/u/p","agent":"scout"}}"#
         );
     }
 }

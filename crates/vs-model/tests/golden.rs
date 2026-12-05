@@ -348,7 +348,21 @@ fn golden_pty_spec_and_open_mode_shape() {
     );
     let mode = serde_json::to_value(OpenMode::New {
         cwd: "/home/u/proj1".to_string(),
+        agent: None,
     })
     .expect("json");
-    assert_eq!(mode, serde_json::json!({"New": {"cwd": "/home/u/proj1"}}));
+    assert_eq!(
+        mode,
+        serde_json::json!({"New": {"cwd": "/home/u/proj1", "agent": null}})
+    );
+    // С профилем агента: `agent` — строка (MVP §2, `--agent <NAME>`).
+    let mode = serde_json::to_value(OpenMode::New {
+        cwd: "/home/u/proj1".to_string(),
+        agent: Some("orchestrator".to_string()),
+    })
+    .expect("json");
+    assert_eq!(
+        mode,
+        serde_json::json!({"New": {"cwd": "/home/u/proj1", "agent": "orchestrator"}})
+    );
 }

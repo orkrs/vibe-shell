@@ -18,12 +18,13 @@
  *
  * Хоткеи (план §2, шаг 2 MVP): Ctrl+Tab/Ctrl+Shift+Tab — цикл по открытым
  * панелям, Ctrl+W — закрыть панель (сессия продолжает жить в демоне),
- * Ctrl+K — быстрый переключатель сессий (`switcher.ts`), Ctrl+F — поиск
+ * Ctrl+K — быстрый переключатель сессий (`switcher.ts`), Ctrl+T — новая
+ * сессия (`newsession.ts`: папка + профиль агента), Ctrl+F — поиск
  * в дереве. Сопоставление клавиш — чистая функция `hotkeys.ts`.
  */
 
 import type { Health, PaneId, Problem, Session, WorkspaceSnapshot } from '../contracts';
-import type { VsIpc } from '../ipc';
+import type { OpenResult, VsIpc } from '../ipc';
 import { asProblem } from '../ipc';
 import {
   TerminalView,
@@ -42,6 +43,7 @@ import {
   sunIcon,
 } from './icons';
 import { hotkeyAction } from './hotkeys';
+import { createNewSessionDialog, recentFolders } from './newsession';
 import { renderTree, type TreeController } from './tree';
 import { initTheme, currentTheme, toggleTheme } from './theme';
 import { createSwitcher, cycleIndex, findSession, toSwitcherItems } from './switcher';
@@ -212,6 +214,7 @@ export async function startApp(root: HTMLElement, ipc: VsIpc, options: AppOption
     return chip;
   };
   placeholderHint.append(
+    hintKbd('Mod+T', 'новая сессия'),
     hintKbd('Mod+K', 'быстрый переключатель сессий'),
     hintKbd('Mod+F', 'поиск по сессиям'),
     hintKbd('Mod+Tab', 'следующая вкладка'),
@@ -329,16 +332,17 @@ export async function startApp(root: HTMLElement, ipc: VsIpc, options: AppOption
     scheduleDiag();
   };
 
-  /** Открывает панель; бросает `Problem`, если бэкенд отказал (без гонки за lease). */
-  const openPane = async (session: Session): Promise<OpenPane> => {
-    const existing = panes.get(session.id);
-    if (existing !== undefined) {
-      activate(existing);
-      return existing;
-    }
-    const opened = await ipc.openSession({ Resume: { session_id: session.id } });
-    // Открытие удалось — прошлый конфликт лиза снят (сегмент снова «свободен»).
-    leaseConflict = false;
+  /**
+   * Монтирует уже открытую панель: DOM, xterm, поток, восстановление экрана.
+   * Общий код `Resume` и `New` (план §2): `sessionKey` — ключ карты панелей
+   * (у `New` синтетический, пока снапшот не пришлёт реальный id), `argvTitle` —
+   * подпись вкладки (SP-3: argv строго из OpenMode).
+   */
+  const mountOpenedPane = async (
+    opened: OpenResult,
+    sessionKey: string,
+    argvTitle: string,
+  ): Promise<OpenPane> => {
     if (disposed) {
       throw { code: 'Internal', message: 'каркас закрыт', retryable: false, detail: null } satisfies Problem;
     }
@@ -346,7 +350,7 @@ export async function startApp(root: HTMLElement, ipc: VsIpc, options: AppOption
     const element = el('section', 'pane');
     try {
       element.dataset['pane'] = `t${opened.pane.tab}:${opened.pane.leaf}`;
-      element.dataset['sessionId'] = session.id;
+      element.dataset['sessionId'] = sessionKey;
 
       const tabstrip = el('div', 'tabstrip');
       tabstrip.setAttribute('role', 'tablist');
@@ -356,7 +360,7 @@ export async function startApp(root: HTMLElement, ipc: VsIpc, options: AppOption
       tab.setAttribute('aria-selected', 'true');
       tab.dataset['kind'] = 'Terminal';
       tab.dataset['testid'] = 'tab-terminal';
-      tab.title = `vibe --resume ${session.id}`;
+      tab.title = argvTitle;
       tabstrip.append(tab);
 
       const body = el('div', 'pane__body');
@@ -388,8 +392,8 @@ export async function startApp(root: HTMLElement, ipc: VsIpc, options: AppOption
         onSize: () => scheduleDiag(),
       });
       pasteInto = (text) => view.paste(text);
-      const pane: OpenPane = { sessionId: session.id, pane: opened.pane, element, host, tab, xterm, view };
-      panes.set(session.id, pane);
+      const pane: OpenPane = { sessionId: sessionKey, pane: opened.pane, element, host, tab, xterm, view };
+      panes.set(sessionKey, pane);
       tab.addEventListener('click', () => activate(pane));
       activate(pane);
       // T32 (F1, docs/13 §2.2): восстанавливаем экран из снапшота демона —
@@ -413,6 +417,33 @@ export async function startApp(root: HTMLElement, ipc: VsIpc, options: AppOption
       element.remove();
       throw error;
     }
+  };
+
+  /** Открывает панель; бросает `Problem`, если бэкенд отказал (без гонки за lease). */
+  const openPane = async (session: Session): Promise<OpenPane> => {
+    const existing = panes.get(session.id);
+    if (existing !== undefined) {
+      activate(existing);
+      return existing;
+    }
+    const opened = await ipc.openSession({ Resume: { session_id: session.id } });
+    // Открытие удалось — прошлый конфликт лиза снят (сегмент снова «свободен»).
+    leaseConflict = false;
+    return mountOpenedPane(opened, session.id, `vibe --resume ${session.id}`);
+  };
+
+  /**
+   * Новая сессия (план §2): `vibe [--agent NAME]` в выбранной папке. Реального
+   * `session_id` у панели ещё нет — панель живёт под синтетическим ключом
+   * `new:<pane>` до прихода снапшота; перепривязка к настоящему id — после
+   * MVP (разведка волны 2, terminal.rs §7).
+   */
+  const openNewPane = async (cwd: string, agent: string | null): Promise<OpenPane> => {
+    const opened = await ipc.openSession({ New: { cwd, agent } });
+    leaseConflict = false;
+    const sessionKey = `new:t${opened.pane.tab}:${opened.pane.leaf}`;
+    const argvTitle = agent === null ? 'vibe' : `vibe --agent ${agent}`;
+    return mountOpenedPane(opened, sessionKey, argvTitle);
   };
 
   const openSession = async (session: Session): Promise<void> => {
@@ -454,6 +485,34 @@ export async function startApp(root: HTMLElement, ipc: VsIpc, options: AppOption
     },
   });
   workspace.appendChild(switcher.element);
+
+  // ── новая сессия (план §2): Ctrl+T — диалог «папка + профиль агента» ──
+  const newSessionDialog = createNewSessionDialog({
+    onStart: (cwd, agent) => {
+      void startNewSession(cwd, agent);
+    },
+  });
+  workspace.appendChild(newSessionDialog.element);
+
+  /**
+   * Запуск из диалога (Enter): панель монтируется как обычно; `Problem` из
+   * `openSession` показывается текстом В диалоге — он не закрывается, чтобы
+   * пользователь поправил папку/профиль и повторил.
+   */
+  const startNewSession = async (cwd: string, agent: string | null): Promise<void> => {
+    if (disposed) return;
+    try {
+      await openNewPane(cwd, agent);
+      newSessionDialog.close();
+    } catch (error) {
+      newSessionDialog.showError(asProblem(error));
+    }
+  };
+
+  /** Ctrl+T: открыть диалог на недавних папках текущего снимка. */
+  const openNewSessionDialog = (): void => {
+    newSessionDialog.open(current === null ? [] : recentFolders(current));
+  };
 
   /** Ctrl+Tab/Ctrl+Shift+Tab: цикл по открытым панелям в порядке открытия. */
   const switchTab = (delta: number): void => {
@@ -575,9 +634,9 @@ export async function startApp(root: HTMLElement, ipc: VsIpc, options: AppOption
   window.addEventListener('resize', onWindowResize);
 
   const onKeydown = (event: KeyboardEvent): void => {
-    // Свитчер модален: пока он открыт, глобальные хоткеи молчат, иначе
-    // Ctrl+W закрыл бы панель за спиной оверлея.
-    if (switcher.isOpen()) return;
+    // Свитчер и диалог новой сессии модальны: пока они открыты, глобальные
+    // хоткеи молчат, иначе Ctrl+W закрыл бы панель за спиной оверлея.
+    if (switcher.isOpen() || newSessionDialog.isOpen()) return;
     const action = hotkeyAction(event);
     if (action === null) return;
     event.preventDefault();
@@ -596,6 +655,9 @@ export async function startApp(root: HTMLElement, ipc: VsIpc, options: AppOption
         return;
       case 'switcher':
         openSwitcher();
+        return;
+      case 'new-session':
+        openNewSessionDialog();
         return;
     }
   };
@@ -635,6 +697,7 @@ export async function startApp(root: HTMLElement, ipc: VsIpc, options: AppOption
       }
       panes.clear();
       switcher.destroy();
+      newSessionDialog.destroy();
       tree?.destroy();
       tree = null;
       root.replaceChildren();

@@ -1,7 +1,7 @@
 /**
  * План §2 «Хоткеи»: чистая функция `hotkeyAction` — событие → действие.
  *
- * Проверяется вся раскладка (Mod+F/Tab/Shift+Tab/W/K), исключения (Alt,
+ * Проверяется вся раскладка (Mod+F/Tab/Shift+Tab/W/K/T), исключения (Alt,
  * Shift-буквы, обычные клавиши) и оба модификатора (Ctrl на Linux/Windows,
  * Meta на macOS).
  */
@@ -20,6 +20,13 @@ describe('hotkeyAction: раскладка (Mod = Ctrl|Meta)', () => {
     expect(hotkeyAction(key({ key: 'f', ctrlKey: true }))).toBe('search');
     expect(hotkeyAction(key({ key: 'w', ctrlKey: true }))).toBe('close-tab');
     expect(hotkeyAction(key({ key: 'k', ctrlKey: true }))).toBe('switcher');
+  });
+
+  it('Mod+T — новая сессия (план §2)', () => {
+    expect(hotkeyAction(key({ key: 't', ctrlKey: true }))).toBe('new-session');
+    expect(hotkeyAction(key({ key: 't', metaKey: true }))).toBe('new-session');
+    expect(hotkeyAction(key({ key: 't' }))).toBeNull();
+    expect(hotkeyAction(key({ key: 't', ctrlKey: true, shiftKey: true }))).toBeNull();
   });
 
   it('Meta на macOS делает то же самое', () => {

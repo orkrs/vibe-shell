@@ -10,6 +10,7 @@
  *  * Mod+F      — поиск по сессиям (сайдбар);
  *  * Mod+Tab    — следующая вкладка;
  *  * Mod+Shift+Tab — предыдущая вкладка;
+ *  * Mod+T      — новая сессия (диалог: папка + профиль агента, §2);
  *  * Mod+W      — закрыть текущую панель (сессия живёт в демоне, §2);
  *  * Mod+K      — быстрый переключатель сессий.
  *
@@ -19,7 +20,13 @@
  */
 
 /** Действие по хоткею; `null` — событие не наше, пусть живёт дальше. */
-export type HotkeyAction = 'search' | 'next-tab' | 'prev-tab' | 'close-tab' | 'switcher';
+export type HotkeyAction =
+  | 'search'
+  | 'next-tab'
+  | 'prev-tab'
+  | 'close-tab'
+  | 'switcher'
+  | 'new-session';
 
 /** Минимальная форма `KeyboardEvent`, которой достаточно для сопоставления. */
 export interface HotkeyEvent {
@@ -52,6 +59,8 @@ export function hotkeyAction(event: HotkeyEvent): HotkeyAction | null {
       return 'close-tab';
     case 'k':
       return 'switcher';
+    case 't':
+      return 'new-session';
     case 'tab':
       return 'next-tab';
     default:

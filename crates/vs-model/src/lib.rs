@@ -124,6 +124,7 @@ mod tests {
         let _ = PtySpec::for_mode(
             &OpenMode::New {
                 cwd: "/home/u/p".to_string(),
+                agent: None,
             },
             (24, 80),
             &PtyExtra {
