@@ -12,6 +12,10 @@
  *  * Ленивое раскрытие: строки сессий создаются в момент раскрытия папки, а не
  *    при первичной отрисовке (110 сессий на этой машине должны открываться
  *    мгновенно).
+ *  * §2 плана MVP: внутри папки сессии отсортированы по последней активности
+ *    (свежие сверху), время — относительное («5 мин назад», меняется не чаще
+ *    раза в 30 с, без таймера), токены — компактный счётчик, `null` — прочерк,
+ *    плюс бейдж профиля агента из `meta.agent_name`.
  *  * Клик по сессии — `onOpenSession`; сама вкладка/панель — дело T33.
  *
  * Модуль не импортирует `@xterm/*` и не знает про `ipc.ts`: он получает
@@ -166,8 +170,10 @@ function countInto(counters: ProjectCounters, session: Session): void {
 
 /**
  * Модель дерева: папки в порядке снимка (сортировку делает STORE, T07), сессии —
- * в порядке `project.session_ids`. Дети (`identity.kind === 'Subagent'`)
- * отбрасываются, даже если ошибочно попали в `session_ids` (И2).
+ * в порядке `project.session_ids`; порядок показа (по активности, §2 MVP)
+ * наводит `sortSessions` при отрисовке, модель остаётся зеркалом снимка.
+ * Дети (`identity.kind === 'Subagent'`) отбрасываются, даже если ошибочно
+ * попали в `session_ids` (И2).
  */
 export function buildTreeModel(snapshot: WorkspaceSnapshot): TreeProjectNode[] {
   const byId = new Map<string, Session>();
@@ -242,6 +248,58 @@ export function freshnessGroup(updatedAtMs: number, nowMs: number = Date.now()):
   if (updatedAtMs >= today) return 'сегодня';
   if (updatedAtMs >= today - 86_400_000) return 'вчера';
   return 'старше';
+}
+
+/**
+ * Сортировка сессий внутри папки по последней активности: свежие сверху
+ * (`updated_at_ms` по убыванию, §2 плана MVP). Чистая: вход не мутируется,
+ * порядок равных оставляет стабильным (снимок STORE не переназначает строки).
+ */
+export function sortSessions(sessions: Session[]): Session[] {
+  return [...sessions].sort((a, b) => b.updated_at_ms - a.updated_at_ms);
+}
+
+/**
+ * Шаг порога повторного рендера относительного времени: подпись «5 мин назад»
+ * в строке меняется не чаще раза в 30 с, сколько бы board-событий ни пришло.
+ * Квантование `now` этим шагом даёт это без таймера и без состояния на строку.
+ */
+export const RELATIVE_TIME_STEP_MS = 30_000;
+
+/** Порог «N дн назад»: старше недели время уже не «относительное», а дата. */
+const RELATIVE_DAYS_LIMIT = 7;
+
+/** «Сейчас», квантованный шагом {@link RELATIVE_TIME_STEP_MS} (см. комментарий выше). */
+function nowStep(): number {
+  return Math.floor(Date.now() / RELATIVE_TIME_STEP_MS) * RELATIVE_TIME_STEP_MS;
+}
+
+/** Дата `ДД.ММ` в локальной зоне; для чужих годов — `ДД.ММ.ГГГГ`. */
+export function formatShortDate(ms: number, nowMs: number): string {
+  const date = new Date(ms);
+  const day = String(date.getDate()).padStart(2, '0');
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const year = String(date.getFullYear());
+  if (year === String(new Date(nowMs).getFullYear())) return `${day}.${month}`;
+  return `${day}.${month}.${year}`;
+}
+
+/**
+ * Относительное время последней активности (§2 плана MVP): «только что»,
+ * «5 мин назад», «3 ч назад», «2 дн назад», для старых — дата. `now` injected,
+ * чтобы тесты жили без часов; рендер передаёт квантованный `nowStep()`.
+ */
+export function formatRelativeTime(updatedAtMs: number, nowMs: number): string {
+  const deltaMs = nowMs - updatedAtMs;
+  // Будущее (перевод часов, дрейф) читается как «только что», а не как мусор.
+  if (deltaMs < 60_000) return 'только что';
+  const minutes = Math.floor(deltaMs / 60_000);
+  if (minutes < 60) return `${minutes} мин назад`;
+  const hours = Math.floor(deltaMs / 3_600_000);
+  if (hours < 24) return `${hours} ч назад`;
+  const days = Math.floor(deltaMs / 86_400_000);
+  if (days < RELATIVE_DAYS_LIMIT) return `${days} дн назад`;
+  return formatShortDate(updatedAtMs, nowMs);
 }
 
 function groupHead(label: string, count: number): HTMLElement {
@@ -338,12 +396,32 @@ export function renderTree(
     if (session.pinned) top.appendChild(span('session__pin', '●'));
     const meta = document.createElement('div');
     meta.className = 'session__meta';
+    // Бейдж профиля агента (§2 MVP): существующий класс `badge`, новых стилей нет;
+    // `agent_name` обнуляемый (факт §1) — пустая строка бейдж не рисует.
+    const agent = (session.meta.agent_name ?? '').trim();
+    if (agent.length > 0) {
+      const agentBadge = span('badge badge--subagents', agent);
+      agentBadge.title = `профиль агента: ${agent}`;
+      meta.appendChild(agentBadge);
+    }
     meta.appendChild(span('session__model', session.meta.active_model ?? '—'));
-    meta.appendChild(span('session__tokens', formatTokens(session.tokens)));
+    // Факт §1: tokens часто null — в строке честный прочерк «—», а скринридер
+    // слышит полное число («1540 токенов»), не расшифровывая «1.5k t» сам.
+    const tokensLabel =
+      session.tokens === null ? 'нет данных о токенах' : `${session.tokens.total} токенов`;
+    const tokensNode = span('session__tokens', formatTokens(session.tokens));
+    tokensNode.title = tokensLabel;
+    tokensNode.setAttribute('aria-label', tokensLabel);
+    meta.appendChild(tokensNode);
     if (session.subagent_ids.length > 0) {
       meta.appendChild(span('session__subagents', `${session.subagent_ids.length} вложений`));
     }
-    meta.appendChild(span('session__time', formatTime(session.updated_at_ms)));
+    // Относительное время от квантованного «сейчас»: подпись не мигает на каждом
+    // board-событии, а сменяется не чаще раза в 30 с. Точное время — в `title`.
+    const nowMs = nowStep();
+    const timeNode = span('session__time', formatRelativeTime(session.updated_at_ms, nowMs));
+    timeNode.title = `${formatShortDate(session.updated_at_ms, nowMs)} ${formatTime(session.updated_at_ms)}`;
+    meta.appendChild(timeNode);
     const preview = firstLine(session.preview);
     if (preview.length > 0) {
       const previewNode = span('session__preview', preview);
@@ -393,8 +471,10 @@ export function renderTree(
       }
     }
     const grouped = visible.length >= GROUP_THRESHOLD;
-    // Группы по времени имеют смысл только в отсортированном по свежести списке.
-    const ordered = grouped ? [...visible].sort((a, b) => b.updated_at_ms - a.updated_at_ms) : visible;
+    // §2 MVP: внутри папки — по последней активности, свежие сверху, независимо
+    // от порядка `session_ids` в снимке. Чистая `sortSessions` модель не мутирует;
+    // подзаголовки «сегодня/вчера/старше» опираются на тот же порядок.
+    const ordered = sortSessions(visible);
     const counts = new Map<string, number>();
     if (grouped) {
       for (const session of ordered) {
